@@ -33,6 +33,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ScrollView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
@@ -178,8 +179,10 @@ public class RinganIme extends InputMethodService {
 
     private String twWord = null;
     private int twLen = 0;
+    private int twAfter = 0;
     private boolean twSelected = false;
     private String twResult = null;
+    private ScrollView translateScroll = null;
 
     private int translateSeq = 0;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -1267,49 +1270,64 @@ public class RinganIme extends InputMethodService {
 
     // ---------- translate panel ----------
 
+    private static final int MAX_TRANSLATE_CHARS = 12000;
+
     private void openTranslate(InputConnection ic) {
-        String word = null;
+        String text = null;
         boolean fromSelection = false;
-        int len = 0;
+        int before = 0;
+        int after = 0;
 
         CharSequence sel = ic.getSelectedText(0);
         if (sel != null && sel.toString().trim().length() > 0) {
-            word = sel.toString().trim();
+            text = sel.toString();
             fromSelection = true;
-            len = sel.length();
         } else {
-            CharSequence before = ic.getTextBeforeCursor(120, 0);
-            if (before != null) {
-                String s = before.toString();
-                int end = s.length();
-                while (end > 0 && Character.isWhitespace(s.charAt(end - 1))) end--;
-                int start = end;
-                while (start > 0 && isWordChar(s.charAt(start - 1))) start--;
-                if (end > start) {
-                    word = s.substring(start, end);
-                    len = s.length() - start;
-                }
+            CharSequence b = ic.getTextBeforeCursor(MAX_TRANSLATE_CHARS + 1, 0);
+            CharSequence a = ic.getTextAfterCursor(MAX_TRANSLATE_CHARS + 1, 0);
+            String bs = b == null ? "" : b.toString();
+            String as = a == null ? "" : a.toString();
+            boolean cut = false;
+            if (bs.length() > MAX_TRANSLATE_CHARS) {
+                bs = bs.substring(bs.length() - MAX_TRANSLATE_CHARS);
+                cut = true;
+            }
+            if (as.length() > MAX_TRANSLATE_CHARS) {
+                as = as.substring(0, MAX_TRANSLATE_CHARS);
+                cut = true;
+            }
+            if (cut) {
+                Toast.makeText(this, "Teks terlalu panjang — hanya " + MAX_TRANSLATE_CHARS
+                        + " karakter di sekitar kursor yang diterjemahkan", Toast.LENGTH_LONG).show();
+            }
+            String full = bs + as;
+            if (full.trim().length() > 0) {
+                text = full.trim();
+                before = bs.length();
+                after = as.length();
             }
         }
 
-        twWord = word;
-        twLen = len;
+        twWord = text;
+        twLen = before;
+        twAfter = after;
         twSelected = fromSelection;
         twResult = null;
         buildTranslatePanel();
 
-        if (word == null) {
-            tvWord.setText("Belum ada kata");
+        if (text == null) {
+            tvWord.setText("Belum ada teks");
             tvDirection.setText("");
-            tvResult.setText("Ketik satu kata dulu di kolom teks, lalu tekan Terjemah.");
+            tvResult.setText("Ketik atau tempel teks di kolom, lalu tekan Terjemah. Bisa juga blok sebagian teks untuk menerjemahkan bagian itu saja.");
             setResultButtons(false);
         } else {
-            tvWord.setText(word);
+            tvWord.setText((fromSelection ? "✂ " : "") + preview(text, 40));
             tvDirection.setText(dirLabel(Prefs.source(this), Prefs.target(this)));
             tvResult.setText("Menerjemahkan…");
             setResultButtons(false);
-            translateAsync(word);
+            translateAsync(text);
         }
+        fitTranslateScroll();
     }
 
     private void buildTranslatePanel() {
@@ -1327,6 +1345,7 @@ public class RinganIme extends InputMethodService {
         tvWord.setTextColor(C_TEXT_DIM);
         tvWord.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         tvWord.setSingleLine(true);
+        tvWord.setEllipsize(TextUtils.TruncateAt.END);
         head.addView(tvWord, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         tvDirection = new TextView(this);
@@ -1336,8 +1355,11 @@ public class RinganIme extends InputMethodService {
 
         tvResult = new TextView(this);
         tvResult.setTextColor(C_TEXT);
-        tvResult.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        tvResult.setPadding(p, dp(6), p, dp(12));
+        tvResult.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        tvResult.setPadding(p, dp(6), p, dp(10));
+
+        translateScroll = new ScrollView(this);
+        translateScroll.addView(tvResult);
 
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1382,7 +1404,8 @@ public class RinganIme extends InputMethodService {
         });
 
         panelArea.addView(head);
-        panelArea.addView(tvResult);
+        panelArea.addView(translateScroll, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         panelArea.addView(row);
     }
 
@@ -1420,7 +1443,7 @@ public class RinganIme extends InputMethodService {
         if (twSelected) {
             ic.commitText(twResult, 1);
         } else {
-            ic.deleteSurroundingText(twLen, 0);
+            ic.deleteSurroundingText(twLen, twAfter);
             ic.commitText(twResult, 1);
         }
         closePanel();
@@ -1434,6 +1457,26 @@ public class RinganIme extends InputMethodService {
             Prefs.addClip(this, twResult);
             Toast.makeText(this, "Terjemahan disalin", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /** Batasi tinggi area hasil (maks 190dp) lalu bisa digulir. */
+    private void fitTranslateScroll() {
+        if (translateScroll == null || tvResult == null) return;
+        translateScroll.post(new Runnable() {
+            @Override
+            public void run() {
+                if (translateScroll == null || tvResult == null) return;
+                int maxH = dp(190);
+                int h = tvResult.getHeight();
+                ViewGroup.LayoutParams lp = translateScroll.getLayoutParams();
+                if (lp == null) return;
+                int want = h > maxH ? maxH : ViewGroup.LayoutParams.WRAP_CONTENT;
+                if (lp.height != want) {
+                    lp.height = want;
+                    translateScroll.setLayoutParams(lp);
+                }
+            }
+        });
     }
 
     private void translateAsync(final String word) {
@@ -1459,7 +1502,9 @@ public class RinganIme extends InputMethodService {
                         if (seq != translateSeq) return;
                         if (fRes != null) {
                             twResult = fRes.text;
+                            tvResult.setTextSize(TypedValue.COMPLEX_UNIT_SP, fRes.text.length() > 160 ? 17 : 20);
                             tvResult.setText(fRes.text);
+                            fitTranslateScroll();
                             String srcLabel = source.equals("auto")
                                     ? (fRes.detected != null ? fRes.detected.toUpperCase() : "AUTO")
                                     : source.toUpperCase();
@@ -1469,6 +1514,7 @@ public class RinganIme extends InputMethodService {
                             twResult = null;
                             tvResult.setText("Gagal menerjemahkan: " + fErr);
                             setResultButtons(false);
+                            fitTranslateScroll();
                         }
                     }
                 });
