@@ -180,6 +180,8 @@ public class RinganIme extends InputMethodService {
     private boolean capsLock = false;
     private boolean ctrl = false;
     private boolean longSym = false;
+    private int kbHeightPct = 100;
+    private int kbWidthPct = 100;
     private int kbMode = M_LETTERS;
     private int symPage = 0;
     private int emojiCat = 0;
@@ -246,10 +248,17 @@ public class RinganIme extends InputMethodService {
         String lang = Prefs.kbLang(this);
         int fs = Prefs.fontSize(this);
         boolean ls = Prefs.longSym(this);
-        if (!lang.equals(kbLang) || fs != fontSize || ls != longSym) {
+        int hp = Prefs.kbHeight(this);
+        int wp = Prefs.kbWidth(this);
+        if (wp != kbWidthPct) {
+            kbWidthPct = wp;
+            applyWidth();
+        }
+        if (!lang.equals(kbLang) || fs != fontSize || ls != longSym || hp != kbHeightPct) {
             kbLang = lang;
             fontSize = fs;
             longSym = ls;
+            kbHeightPct = hp;
             kbMode = M_LETTERS;
             symPage = 0;
             emojiArea.removeAllViews();
@@ -576,6 +585,16 @@ public class RinganIme extends InputMethodService {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
 
         buildKeyboard();
+        applyWidth();
+    }
+
+    /** Lebar keyboard mengikuti pengaturan: sisa lebar dibagi rata kiri-kanan. */
+    private void applyWidth() {
+        if (rootView == null) return;
+        int sw = getResources().getDisplayMetrics().widthPixels;
+        int pad = Math.round(sw * (100 - kbWidthPct) / 100f / 2f);
+        if (pad < 0) pad = 0;
+        rootView.setPadding(pad, 0, pad, 0);
     }
 
     private void buildKeyboard() {
@@ -614,7 +633,7 @@ public class RinganIme extends InputMethodService {
                 nk.alts = i < NUM_ALTS.length ? NUM_ALTS[i] : null;
                 Button nb = addKey(rNum, nk);
                 LinearLayout.LayoutParams nlp = (LinearLayout.LayoutParams) nb.getLayoutParams();
-                nlp.height = dp(36);
+                nlp.height = Math.round(dp(36) * kbHeightPct / 100f);
                 nb.setLayoutParams(nlp);
             }
             keyboardArea.addView(rNum);
@@ -797,7 +816,7 @@ public class RinganIme extends InputMethodService {
 
     private View spacer(float weight) {
         View v = new View(this);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), weight);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, keyH(), weight);
         lp.setMargins(dp(3), dp(2), dp(3), dp(2));
         v.setLayoutParams(lp);
         return v;
@@ -805,7 +824,13 @@ public class RinganIme extends InputMethodService {
 
     private int scaled(int ts) {
         float f = FONT_SCALES[Math.max(0, Math.min(fontSize, FONT_SCALES.length - 1))];
-        return Math.max(9, Math.round(ts * f));
+        float h = kbHeightPct / 100f;
+        return Math.max(9, Math.round(ts * f * h));
+    }
+
+    /** Tinggi satu tombol keyboard, ikut pengaturan tinggi keyboard. */
+    private int keyH() {
+        return Math.round(dp(46) * kbHeightPct / 100f);
     }
 
     private Button makeBtn(String label, float weight, int textSize, Drawable bg, View.OnClickListener l) {
@@ -823,7 +848,7 @@ public class RinganIme extends InputMethodService {
         b.setGravity(Gravity.CENTER);
         b.setFocusable(false);
         b.setBackground(bg);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), weight);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, keyH(), weight);
         lp.setMargins(dp(3), dp(2), dp(3), dp(2));
         b.setLayoutParams(lp);
         if (l != null) b.setOnClickListener(l);

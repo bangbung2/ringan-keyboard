@@ -155,6 +155,43 @@ public class SettingsActivity extends Activity {
         spFont.setSelection(Prefs.fontSize(this));
         ll.addView(spFont);
 
+        // ---- tinggi & lebar keyboard ----
+        ll.addView(label("Tinggi keyboard", 16));
+        final String[] H_NAMES = {"Kecil (85%)", "Normal (100%)", "Tinggi (115%)", "Sangat tinggi (130%)", "Ekstra (145%)"};
+        final int[] H_VALS = {85, 100, 115, 130, 145};
+        final Spinner spH = new Spinner(this);
+        ArrayAdapter<String> adH = new ArrayAdapter<String>(this,
+                android.R.layout.simple_spinner_item, H_NAMES);
+        adH.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spH.setAdapter(adH);
+        int hIdx = 1;
+        int curH = Prefs.kbHeight(this);
+        for (int i = 0; i < H_VALS.length; i++) if (H_VALS[i] == curH) hIdx = i;
+        spH.setSelection(hIdx);
+        ll.addView(spH);
+
+        ll.addView(label("Lebar keyboard", 16));
+        final String[] W_NAMES = {"Penuh (100%)", "Sedang (94%)", "Ramping (88%)", "Sempit (80%)"};
+        final int[] W_VALS = {100, 94, 88, 80};
+        final Spinner spW = new Spinner(this);
+        ArrayAdapter<String> adW = new ArrayAdapter<String>(this,
+                android.R.layout.simple_spinner_item, W_NAMES);
+        adW.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spW.setAdapter(adW);
+        int wIdx = 0;
+        int curW = Prefs.kbWidth(this);
+        for (int i = 0; i < W_VALS.length; i++) if (W_VALS[i] == curW) wIdx = i;
+        spW.setSelection(wIdx);
+        ll.addView(spW);
+
+        TextView noteSize = new TextView(this);
+        noteSize.setText("Tinggi mengatur tinggi tombol dan ukuran huruf sekaligus (otomatis menyesuaikan, "
+                + "tulisan tetap satu baris). Lebar membuat keyboard lebih ramping di tengah layar.");
+        noteSize.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        noteSize.setAlpha(0.7f);
+        noteSize.setPadding(0, dp(2), 0, 0);
+        ll.addView(noteSize);
+
         // ---- keyboard melayang ----
         ll.addView(label("Keyboard melayang (floating)", 16));
 
@@ -354,11 +391,17 @@ public class SettingsActivity extends Activity {
                 String kb = KB[ki][1];
                 String src = (si == 0) ? "auto" : LANGS[si - 1][1];
                 String tgt = LANGS[ti][1];
+                int hi = spH.getSelectedItemPosition();
+                if (hi < 0 || hi >= H_VALS.length) hi = 1;
+                int wi = spW.getSelectedItemPosition();
+                if (wi < 0 || wi >= W_VALS.length) wi = 0;
                 Prefs.get(SettingsActivity.this).edit()
                         .putString(Prefs.KEY_KB, kb)
                         .putString(Prefs.KEY_SOURCE, src)
                         .putString(Prefs.KEY_TARGET, tgt)
                         .putInt(Prefs.KEY_FONT, fi)
+                        .putInt(Prefs.KEY_KB_H, H_VALS[hi])
+                        .putInt(Prefs.KEY_KB_W, W_VALS[wi])
                         .apply();
                 List<String> curOn = Prefs.kbEnabled(SettingsActivity.this);
                 if (!curOn.contains(kb)) {

@@ -17,6 +17,8 @@ public final class Prefs {
     public static final String KEY_KB = "kb_lang";
     public static final String KEY_KB_LIST = "kb_enabled";
     public static final String KEY_FONT = "font_size";
+    public static final String KEY_KB_H = "kb_height";
+    public static final String KEY_KB_W = "kb_width";
     public static final String KEY_FLOAT = "float_kb";
     public static final String KEY_LONG_SYM = "long_sym";
     public static final String KEY_CLIPS = "clip_history";
@@ -79,6 +81,30 @@ public final class Prefs {
 
     public static void setFontSize(Context c, int v) {
         get(c).edit().putInt(KEY_FONT, v).apply();
+    }
+
+    /** Tinggi keyboard dalam persen (75–160, bawaan 100). */
+    public static int kbHeight(Context c) {
+        int v = get(c).getInt(KEY_KB_H, 100);
+        if (v < 75) v = 75;
+        if (v > 160) v = 160;
+        return v;
+    }
+
+    public static void setKbHeight(Context c, int v) {
+        get(c).edit().putInt(KEY_KB_H, v).apply();
+    }
+
+    /** Lebar keyboard dalam persen layar (70–100, bawaan 100). */
+    public static int kbWidth(Context c) {
+        int v = get(c).getInt(KEY_KB_W, 100);
+        if (v < 70) v = 70;
+        if (v > 100) v = 100;
+        return v;
+    }
+
+    public static void setKbWidth(Context c, int v) {
+        get(c).edit().putInt(KEY_KB_W, v).apply();
     }
 
     public static boolean isFloat(Context c) {
