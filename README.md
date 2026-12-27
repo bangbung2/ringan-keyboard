@@ -5,7 +5,7 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 
 - Package: `com.ringan.keyboard` · minSdk 21 (Android 5.0) · targetSdk 33 (Android 13)
 - Izin: `INTERNET` (terjemahan), `SYSTEM_ALERT_WINDOW` (hanya untuk mode keyboard melayang; bisa dimatikan)
-- APK rilis: **`RinganKeyboard-v1.4.apk`** (ditandatangani, siap sideload)
+- APK rilis: **`RinganKeyboard-v1.5.apk`** (ditandatangani, siap sideload)
 
 ## Cara pasang
 
@@ -17,6 +17,7 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 ## Fitur tombol
 
 ### Huruf & kapital
+- **Baris angka 1–0 selalu tampil di atas baris huruf** (tekan lama angka = simbol alternatif, mis. 1 → !, 4 → $ € £ ¥).
 - Huruf tampil **kecil** saat biasa; otomatis **besar** saat ⇧ atau Caps Lock aktif.
 - **⇧** = huruf besar satu kali. **Tap ⇧ dua kali cepat = Caps Lock** (ikon ⇪). Tap sekali lagi untuk mematikan.
 - **Layout Türkçe** memakai aturan Turki: `i` → `İ` (tetap bertitik) dan `ı` → `I`.
@@ -92,6 +93,7 @@ Keystore rilis **tidak** disertakan di repo; bila `ringan-release.jks` tidak ada
 
 ## Changelog
 
+- **v1.5** — baris angka 1–0 selalu tampil di atas huruf (tidak perlu tekan lama lagi); tekan lama angka memberi simbol alternatif.
 - **v1.4** — balas cepat tidak lagi mengganti otomatis: saat kata kunci diketik muncul popup **Pakai / Biarkan** (pilih pakai template atau pertahankan kata asli).
 - **v1.3** — huruf kecil/besar mengikuti ⇧ & Caps Lock; perbaikan aturan Turki i → İ; preset ukuran huruf; tekan lama untuk angka/aksen/simbol; halaman simbol kedua; panel emoji; papan klip; balas cepat (kata kunci → teks); keyboard melayang yang bisa digeser; ⌫ hapus cepat; spasi dua kali = titik.
 - **v1.2** — fitur API key dihapus (terjemahan selalu lewat endpoint gratis); halaman Pengaturan baru dengan pilihan bahasa keyboard (Latin, Türkçe, العربية, Español, Deutsch, Français) plus bahasa asal & tujuan.

@@ -85,6 +85,8 @@ public class RinganIme extends InputMethodService {
     };
 
     private static final String DIGITS = "1234567890";
+    /** Tekan lama pada baris angka: simbol alternatif. */
+    private static final String[] NUM_ALTS = {"!¡", "@", "#", "$€£¥", "%‰", "^", "&", "*×÷", "(<[", ")>]"};
     private static final String SYM_ROW2 = "-_:;()/@#&%";
     private static final String SYM_ROW3 = ",.?!'\"*+=<>~";
 
@@ -571,6 +573,21 @@ public class RinganIme extends InputMethodService {
             setK.longAct = LONG_FLOAT;
             addKey(r0, setK);
             keyboardArea.addView(r0);
+
+            // Baris angka selalu tampil di atas huruf
+            LinearLayout rNum = newRow();
+            List<String> digits = splitCps(DIGITS);
+            for (int i = 0; i < digits.size(); i++) {
+                String d = digits.get(i);
+                char dc = d.charAt(0);
+                Key nk = new Key(d, T_CHAR, dc, 1f, 16);
+                nk.alts = i < NUM_ALTS.length ? NUM_ALTS[i] : null;
+                Button nb = addKey(rNum, nk);
+                LinearLayout.LayoutParams nlp = (LinearLayout.LayoutParams) nb.getLayoutParams();
+                nlp.height = dp(36);
+                nb.setLayoutParams(nlp);
+            }
+            keyboardArea.addView(rNum);
 
             String[] lay = layoutFor(kbLang);
             addLetterRow(lay[1], 0f, 0);
