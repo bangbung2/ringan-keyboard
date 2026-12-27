@@ -5,7 +5,7 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 
 - Package: `com.ringan.keyboard` · minSdk 21 (Android 5.0) · targetSdk 33 (Android 13)
 - Izin: `INTERNET` (terjemahan), `SYSTEM_ALERT_WINDOW` (hanya untuk mode keyboard melayang; bisa dimatikan)
-- APK rilis: **`RinganKeyboard-v1.7.apk`** (ditandatangani, siap sideload)
+- APK rilis: **`RinganKeyboard-v1.8.apk`** (ditandatangani, siap sideload)
 
 ## Cara pasang
 
@@ -19,7 +19,7 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 ### Huruf & kapital
 - **Baris angka 1–0 selalu tampil di atas baris huruf** (tekan lama angka = simbol alternatif, mis. 1 → !, 4 → $ € £ ¥).
 - Huruf tampil **kecil** saat biasa; otomatis **besar** saat ⇧ atau Caps Lock aktif.
-- **⇧** = huruf besar satu kali. **Tap ⇧ dua kali cepat = Caps Lock** (ikon ⇪). Tap sekali lagi untuk mematikan.
+- **Shift** (tombol di baris atas, sebelah Ctrl) dan **⇧** (kiri baris huruf bawah) = huruf besar satu kali. **Tap dua kali cepat = Caps Lock** (tombol ⇧ berubah jadi ⇪, tombol Shift jadi "Caps"). Tap sekali lagi untuk mematikan.
 - **Layout Türkçe** memakai aturan Turki: `i` → `İ` (tetap bertitik) dan `ı` → `I`.
 
 ### Tekan lama (long-press)
@@ -97,6 +97,7 @@ Keystore rilis ada di repo: `ringan-release.jks` (alias `ringan`, password store
 
 ## Changelog
 
+- **v1.8** — tombol **Shift** baru di baris atas (sebelah Ctrl), sinkron dengan ⇧; berubah jadi "Caps" saat Caps Lock aktif.
 - **v1.7** — Terjemah menerjemahkan seluruh teks di kolom (bukan cuma kata terakhir), atau teks yang diblok; teks panjang dipecah otomatis (POST) dan hasil bisa digulir.
 - **v1.6** — papan klip: tombol sematkan 📍/📌 — item tersemat tidak hilang walau riwayat penuh atau Bersihkan ditekan; tetap bisa dihapus (tekan lama / tombol sematkan dilepas).
 - **v1.5** — baris angka 1–0 selalu tampil di atas huruf (tidak perlu tekan lama lagi); tekan lama angka memberi simbol alternatif.

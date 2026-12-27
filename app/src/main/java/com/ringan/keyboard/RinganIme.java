@@ -167,6 +167,7 @@ public class RinganIme extends InputMethodService {
     private int fontSize = 1;
 
     private Button shiftBtn;
+    private Button shiftTopBtn;
     private Button ctrlBtn;
 
     // translate panel
@@ -559,13 +560,15 @@ public class RinganIme extends InputMethodService {
         letterButtons.clear();
         letterChars.clear();
         shiftBtn = null;
+        shiftTopBtn = null;
         ctrlBtn = null;
         hideAltPopup();
 
         if (kbMode == M_LETTERS) {
             LinearLayout r0 = newRow();
-            ctrlBtn = addKey(r0, new Key("Ctrl", T_CTRL, 0, 1.1f, 14));
-            addKey(r0, new Key("Terjemah", T_TRANS, 0, 1.4f, 12));
+            ctrlBtn = addKey(r0, new Key("Ctrl", T_CTRL, 0, 1.05f, 14));
+            shiftTopBtn = addKey(r0, new Key("Shift", T_SHIFT, 0, 0.95f, 12));
+            addKey(r0, new Key("Terjemah", T_TRANS, 0, 1.35f, 12));
             addKey(r0, new Key("📋", T_CLIP, 0, 0.72f, 15));
             addKey(r0, new Key("💬", T_SNIPPET, 0, 0.72f, 15));
             addKey(r0, new Key("←", T_ARROW, KeyEvent.KEYCODE_DPAD_LEFT, 0.68f, 18));
@@ -889,6 +892,10 @@ public class RinganIme extends InputMethodService {
         if (shiftBtn != null) {
             shiftBtn.setBackground(up ? bgAccent() : bgSpecial());
             shiftBtn.setText(capsLock ? "⇪" : "⇧");
+        }
+        if (shiftTopBtn != null) {
+            shiftTopBtn.setBackground(up ? bgAccent() : bgSpecial());
+            shiftTopBtn.setText(capsLock ? "Caps" : "Shift");
         }
         for (int i = 0; i < letterButtons.size(); i++) {
             String s = String.valueOf(letterChars.get(i));
