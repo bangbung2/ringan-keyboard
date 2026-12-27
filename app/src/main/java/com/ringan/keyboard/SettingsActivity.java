@@ -207,8 +207,8 @@ public class SettingsActivity extends Activity {
         // ---- balas cepat ----
         ll.addView(label("Balas cepat (kata kunci → teks)", 20));
         TextView noteSn = new TextView(this);
-        noteSn.setText("Ketik kata kunci di keyboard lalu tekan spasi — teks balasan otomatis terpasang. "
-                + "Atau buka panel 💬 di keyboard untuk memilih.");
+        noteSn.setText("Ketik kata kunci di keyboard — muncul popup berisi teks balasan: pilih \"Pakai\" untuk mengganti, "
+                + "atau \"Biarkan\" untuk mempertahankan kata aslinya. Bisa juga lewat panel 💬 di keyboard.");
         noteSn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         noteSn.setAlpha(0.7f);
         ll.addView(noteSn);

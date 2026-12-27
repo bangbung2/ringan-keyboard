@@ -144,6 +144,9 @@ public class RinganIme extends InputMethodService {
     private LinearLayout panelArea;
     private LinearLayout emojiArea;
     private FrameLayout popupLayer;
+    private LinearLayout snBar;
+    private String snKey = null;
+    private String snText = null;
 
     private final List<Button> letterButtons = new ArrayList<Button>();
     private final List<Character> letterChars = new ArrayList<Character>();
@@ -229,6 +232,7 @@ public class RinganIme extends InputMethodService {
         lastSpaceTap = 0;
         closePanel();
         closeEmoji();
+        hideSnippetBar();
         refreshMods();
         captureClipboard();
 
@@ -523,6 +527,14 @@ public class RinganIme extends InputMethodService {
         emojiArea.setOrientation(LinearLayout.VERTICAL);
         emojiArea.setVisibility(View.GONE);
 
+        snBar = new LinearLayout(this);
+        snBar.setOrientation(LinearLayout.HORIZONTAL);
+        snBar.setGravity(Gravity.CENTER_VERTICAL);
+        snBar.setPadding(dp(4), dp(2), dp(4), dp(2));
+        snBar.setBackgroundColor(0xFF26262E);
+        snBar.setVisibility(View.GONE);
+
+        content.addView(snBar);
         content.addView(keyboardArea);
         content.addView(panelArea);
         content.addView(emojiArea);
@@ -1001,6 +1013,8 @@ public class RinganIme extends InputMethodService {
             return;
         }
 
+        if (k.type != T_CHAR && k.type != T_DEL) hideSnippetBar();
+
         switch (k.type) {
             case T_CHAR: {
                 char c = (char) k.code;
@@ -1016,6 +1030,7 @@ public class RinganIme extends InputMethodService {
                     ic.commitText(s, 1);
                     shift = false;
                     if (ctrl) ctrl = false;
+                    if (Character.isLetter(c)) scheduleSnippetCheck();
                 }
                 refreshMods();
                 break;
@@ -1028,9 +1043,10 @@ public class RinganIme extends InputMethodService {
                 } else {
                     sendKey(ic, KeyEvent.KEYCODE_DEL, 0);
                 }
+                scheduleSnippetCheck();
                 break;
             case T_ENTER:
-                if (!tryQuickReply(ic, false)) handleEnter(ic);
+                handleEnter(ic);
                 break;
             case T_SPACE: {
                 long now = SystemClock.uptimeMillis();
@@ -1044,11 +1060,7 @@ public class RinganIme extends InputMethodService {
                     }
                 }
                 lastSpaceTap = now;
-                if (tryQuickReply(ic, true)) {
-                    lastSpaceTap = 0;
-                } else {
-                    ic.commitText(" ", 1);
-                }
+                ic.commitText(" ", 1);
                 break;
             }
             case T_ARROW: {
@@ -1108,32 +1120,107 @@ public class RinganIme extends InputMethodService {
         return Character.isLetterOrDigit(c) || c == '\'' || c == '’' || c == '-' || c == '_';
     }
 
-    /** Balas cepat: kata kunci yang baru diketik diganti teks siap pakai. */
-    private boolean tryQuickReply(InputConnection ic, boolean addSpace) {
+    // ---------- balas cepat: popup pilihan ----------
+
+    private final Runnable snCheckTask = new Runnable() {
+        @Override
+        public void run() {
+            checkSnippet(getCurrentInputConnection());
+        }
+    };
+
+    /** Tunda sedikit supaya teks hasil commitText sudah terbaca di semua aplikasi. */
+    private void scheduleSnippetCheck() {
+        ui.removeCallbacks(snCheckTask);
+        ui.postDelayed(snCheckTask, 45);
+    }
+
+    /** Cek kata sebelum kursor; bila sama dengan kata kunci, tampilkan bar pilihan Pakai / Biarkan. */
+    private void checkSnippet(InputConnection ic) {
+        if (ic == null || snBar == null) return;
         List<String[]> list = Prefs.snippets(this);
-        if (list.isEmpty()) return false;
-        CharSequence before = ic.getTextBeforeCursor(120, 0);
-        if (before == null) return false;
+        if (list.isEmpty()) {
+            hideSnippetBar();
+            return;
+        }
+        CharSequence before = ic.getTextBeforeCursor(80, 0);
+        if (before == null) {
+            hideSnippetBar();
+            return;
+        }
         String s = before.toString();
-        if (s.length() == 0) return false;
-        if (Character.isWhitespace(s.charAt(s.length() - 1))) return false;
-        String lower = s.toLowerCase();
+        int end = s.length();
+        if (end == 0 || Character.isWhitespace(s.charAt(end - 1))) {
+            hideSnippetBar();
+            return;
+        }
+        int start = end;
+        while (start > 0 && isWordChar(s.charAt(start - 1))) start--;
+        if (start == end) {
+            hideSnippetBar();
+            return;
+        }
+        String word = s.substring(start, end);
         for (String[] sn : list) {
-            String kw = sn[0].toLowerCase();
-            if (kw.length() == 0) continue;
-            if (lower.endsWith(kw)) {
-                int st = s.length() - kw.length();
-                if (st == 0 || !isWordChar(s.charAt(st - 1)) || !isWordChar(kw.charAt(0))) {
-                    ic.deleteSurroundingText(kw.length(), 0);
-                    ic.commitText(sn[1], 1);
-                    if (addSpace && !sn[1].endsWith(" ") && !sn[1].endsWith("\n")) {
-                        ic.commitText(" ", 1);
-                    }
-                    return true;
-                }
+            if (sn[0].equalsIgnoreCase(word)) {
+                showSnippetBar(sn[0], sn[1]);
+                return;
             }
         }
-        return false;
+        hideSnippetBar();
+    }
+
+    private void showSnippetBar(final String key, final String text) {
+        if (snBar == null) return;
+        if (key.equals(snKey) && text.equals(snText) && snBar.getVisibility() == View.VISIBLE) return;
+        snKey = key;
+        snText = text;
+        snBar.removeAllViews();
+
+        TextView tv = new TextView(this);
+        tv.setText("💬 " + preview(text, 34));
+        tv.setTextColor(C_TEXT);
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        tv.setSingleLine(true);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
+        tv.setPadding(dp(8), 0, dp(8), 0);
+        snBar.addView(tv, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button use = smallBtn("Pakai");
+        use.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                applySnippet();
+            }
+        });
+        snBar.addView(use);
+
+        Button keep = smallBtn("Biarkan");
+        keep.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                hideSnippetBar();
+            }
+        });
+        snBar.addView(keep);
+
+        snBar.setVisibility(View.VISIBLE);
+    }
+
+    private void applySnippet() {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic != null && snKey != null && snText != null) {
+            ic.deleteSurroundingText(snKey.length(), 0);
+            ic.commitText(snText, 1);
+        }
+        hideSnippetBar();
+    }
+
+    private void hideSnippetBar() {
+        if (snBar == null) return;
+        if (snBar.getVisibility() != View.GONE) snBar.setVisibility(View.GONE);
+        snKey = null;
+        snText = null;
     }
 
     // ---------- panels ----------
@@ -1584,7 +1671,7 @@ public class RinganIme extends InputMethodService {
         }
 
         TextView hint = new TextView(this);
-        hint.setText("Ketuk = sisipkan teks · tekan lama = hapus · atau ketik kata kunci lalu spasi");
+        hint.setText("Ketuk = sisipkan teks · tekan lama = hapus · atau ketik kata kunci → muncul popup Pakai/Biarkan");
         hint.setTextColor(C_TEXT_DIM);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         hint.setPadding(dp(12), dp(4), dp(12), dp(6));

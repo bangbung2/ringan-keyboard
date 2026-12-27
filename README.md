@@ -5,7 +5,7 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 
 - Package: `com.ringan.keyboard` · minSdk 21 (Android 5.0) · targetSdk 33 (Android 13)
 - Izin: `INTERNET` (terjemahan), `SYSTEM_ALERT_WINDOW` (hanya untuk mode keyboard melayang; bisa dimatikan)
-- APK rilis: **`RinganKeyboard-v1.3.apk`** (ditandatangani, siap sideload)
+- APK rilis: **`RinganKeyboard-v1.4.apk`** (ditandatangani, siap sideload)
 
 ## Cara pasang
 
@@ -73,7 +73,10 @@ Dipilih di **Pengaturan → Bahasa keyboard**. Setelah mengganti bahasa, tutup l
 ## Balas cepat (quick reply)
 
 - **Pengaturan → Balas cepat**: isi *kata kunci* + *teks balasan* → **Tambah / perbarui**.
-- Di keyboard: ketik kata kunci lalu tekan **spasi** (atau ⏎) → kata kunci diganti teks balasan.
+- Di keyboard: begitu kata kunci selesai diketik, muncul **bar pilihan** di atas keyboard berisi pratinjau teks balasan dengan dua tombol:
+  - **Pakai** → kata kunci diganti teks balasan.
+  - **Biarkan** → kata kunci tetap seperti aslinya (popup hilang).
+- Popup juga hilang sendiri saat Anda mengetik spasi, huruf lain, atau tombol fungsi lain.
 - Atau buka panel **💬** dan ketuk salah satu untuk menyisipkan. Tekan lama item di panel = hapus.
 
 ## Build ulang
@@ -89,6 +92,7 @@ Keystore rilis **tidak** disertakan di repo; bila `ringan-release.jks` tidak ada
 
 ## Changelog
 
+- **v1.4** — balas cepat tidak lagi mengganti otomatis: saat kata kunci diketik muncul popup **Pakai / Biarkan** (pilih pakai template atau pertahankan kata asli).
 - **v1.3** — huruf kecil/besar mengikuti ⇧ & Caps Lock; perbaikan aturan Turki i → İ; preset ukuran huruf; tekan lama untuk angka/aksen/simbol; halaman simbol kedua; panel emoji; papan klip; balas cepat (kata kunci → teks); keyboard melayang yang bisa digeser; ⌫ hapus cepat; spasi dua kali = titik.
 - **v1.2** — fitur API key dihapus (terjemahan selalu lewat endpoint gratis); halaman Pengaturan baru dengan pilihan bahasa keyboard (Latin, Türkçe, العربية, Español, Deutsch, Français) plus bahasa asal & tujuan.
 - **v1.1** — Caps Lock (tap ⇧ dua kali cepat); pengaturan terjemahan Dari bahasa → Ke bahasa.
