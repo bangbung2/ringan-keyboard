@@ -5,7 +5,7 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 
 - Package: `com.ringan.keyboard` · minSdk 21 (Android 5.0) · targetSdk 33 (Android 13)
 - Izin: `INTERNET` (terjemahan), `SYSTEM_ALERT_WINDOW` (hanya untuk mode keyboard melayang; bisa dimatikan)
-- APK rilis: **`RinganKeyboard-v1.11.apk`** (ditandatangani, siap sideload)
+- APK rilis: **`RinganKeyboard-v1.12.apk`** (ditandatangani, siap sideload)
 
 ## Cara pasang
 
@@ -17,7 +17,7 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 ## Fitur tombol
 
 ### Huruf & kapital
-- **Baris angka 1–0 selalu tampil di atas baris huruf** (tekan lama angka = simbol alternatif, mis. 1 → !, 4 → $ € £ ¥).
+- **Baris angka 1–0 selalu tampil di atas baris huruf** (tekan lama angka = angka kecil/pangkat + simbol alternatif, mis. 2 → ² @, 4 → ⁴ $ € £ ¥).
 - Huruf tampil **kecil** saat biasa; otomatis **besar** saat ⇧ atau Caps Lock aktif.
 - **Shift** (tombol di baris atas, sebelah Ctrl) dan **⇧** (kiri baris huruf bawah) = huruf besar satu kali. **Tap dua kali cepat = Caps Lock** (tombol ⇧ berubah jadi ⇪, tombol Shift jadi "Caps"). Tap sekali lagi untuk mematikan.
 - **Layout Türkçe** memakai aturan Turki: `i` → `İ` (tetap bertitik) dan `ı` → `I`.
@@ -42,7 +42,7 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 ### Baris bawah
 - **?123** → halaman angka & simbol. Di halaman simbol, tombol **ABC** tetap di baris bawah (posisi yang sama dengan ?123), dan tepat di sebelahnya ada tombol tab **Kode** / **Simbol** untuk berpindah halaman simbol (simbol biasa ↔ kode `[]{}<>~^|`).
 - **🌐**: putar ke bahasa keyboard berikutnya di antara bahasa yang dicentang di **Pengaturan → Bahasa untuk tombol 🌐** (mis. Latin → Türkçe → العربية). Tekan lama 🌐 = buka Pengaturan.
-- **😀**: panel emoji 8 kategori (wajah, tangan, hewan, makanan, olahraga, kendaraan, simbol, hati).
+- **😀**: panel emoji 10 kategori × 56 emoji (wajah, tangan, hewan, makanan, olahraga, kendaraan, simbol, hati, cuaca & alam, benda).
 - **Spasi** dua kali cepat = titik + spasi.
 - **⏎** menyesuaikan aksi kolom teks (kirim/cari/enter).
 
@@ -99,6 +99,7 @@ Keystore rilis ada di repo: `ringan-release.jks` (alias `ringan`, password store
 
 ## Changelog
 
+- **v1.12** — emoji ditambah jadi 10 kategori × 56 (kategori baru: cuaca & alam, benda); tekan lama angka kini memberi angka kecil/pangkat (¹ ² ³ … ⁰) di urutan pertama, mis. tekan lama 2 → ².
 - **v1.11** — tombol tab **Kode / Simbol** di baris bawah (sebelah ABC) untuk pindah halaman simbol; tombol **🌐** untuk memutar bahasa keyboard sesuai daftar bahasa yang dicentang di Pengaturan.
 - **v1.10** — popup tekan lama tampil besar di bagian atas keyboard (tidak lagi tertutup jari), tombol simbolnya 50dp tebal; saat "tekan lama untuk simbol" aktif, tiap tombol huruf menampilkan simbolnya kecil di pojok atas (mis. q dengan @ kecil).
 - **v1.9** — tombol **ABC** pindah ke bawah (posisi ?123) di halaman simbol, tombol pindah halaman `=<` / `123` ada di baris atas; **tekan lama huruf untuk simbol** (@ # $ % …) bisa diaktifkan di Pengaturan; label **Terjemah** dijamin satu baris (mengecil otomatis bila sempit).

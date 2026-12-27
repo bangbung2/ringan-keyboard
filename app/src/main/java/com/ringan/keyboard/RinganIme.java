@@ -97,7 +97,7 @@ public class RinganIme extends InputMethodService {
 
     private static final String DIGITS = "1234567890";
     /** Tekan lama pada baris angka: simbol alternatif. */
-    private static final String[] NUM_ALTS = {"!¡", "@", "#", "$€£¥", "%‰", "^", "&", "*×÷", "(<[", ")>]"};
+    private static final String[] NUM_ALTS = {"¹!¡", "²@", "³#", "⁴$€£¥", "⁵%‰", "⁶^", "⁷&", "⁸*×÷", "⁹(<[", "⁰)>]"};
     private static final String SYM_ROW2 = "-_:;()/@#&%";
     private static final String SYM_ROW3 = ",.?!'\"*+=<>~";
 
@@ -127,16 +127,18 @@ public class RinganIme extends InputMethodService {
             {"z", "_"}, {"x", "<"}, {"c", ">"}, {"v", "["}, {"b", "]"}, {"n", "{"}, {"m", "}"}
     };
 
-    /** Emoji per kategori (8 kolom per baris, maks 40 per kategori). */
+    /** Emoji per kategori (8 kolom per baris, 56 per kategori). */
     private static final String[] EMOJI_CATS = {
-            "😀😃😄😁😆😅😂🤣🙂🙃😉😊😇🥰😍🤩😘😗😚😙😋😛😜🤪😝🤑🤗🤭🤫🤔🤐🤨😐😑😶😏😒🙄😬🤥😌",
-            "👍👎👌🤌✌🤞🤟🤘🤙👈👉👆👇☝✋🤚🖐🖖👋🤝🙏💪🦾✍💅👏🙌👐🤲🤜🤛✊👊👤👥👶👧🧒👦👩",
-            "🐶🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🙈🙉🙊🐒🐔🐧🐦🐤🐣🐥🦆🦅🦉🦇🐺🐗🐴🦄🐝🐛🦋🐌🐞🐜",
-            "🍏🍎🍐🍊🍋🍌🍉🍇🍓🍈🍒🍑🥭🍍🥥🥝🍅🍆🥑🥦🥬🥒🌶🌽🥕🧄🧅🥔🍠🥐🍞🥖🧀🥚🍳🥞🧇🥓🍔",
-            "⚽🏀🏈⚾🥎🎾🏐🏉🎱🏓🏸🥅🏒🏑🥍🏏⛳🏹🎣🥊🥋🎽🛹🛷🥌🎿⛸🥾🎒🎓📱💻⌨🖥🖨🖱💾💿📀",
-            "🚗🚕🚙🚌🚎🏎🚓🚑🚒🚐🚚🚛🚜🛴🚲🛵🏍🚨🚔🚍🚘🚖🚡🚠🚟🚃🚋🚞🚝🚄🚅🚈🚂🚆🚇🚊🚉✈🛫",
-            "❗❓‼⁉💯🔅🔆⚠🚸🔱⚜🔰♻✅❎✳❇✴🆚🅰🅱🆎🅾💠♈♉♊♋♌♍♎♏♐♑♒♓⛎🔀🔁🔂▶",
-            "💗💓💞💕💟💔💖💘💙💚💛💜🧡🤍🤎🖤💢💥💫💦💨💣💬💭💤👁🧠👣👀👅👄👑🎩💐🌹🌺🌻🌼🌷🌱"
+            "😀😃😄😁😆😅😂🤣🙂🙃😉😊😇🥰😍🤩😘😗😚😙😋😛😜🤪😝🤑🤗🤭🤫🤔🤐🤨😐😑😶😏😒🙄😬🤥😌😔😪😴😷🤒🤕🤢🤮🤧🥵🥶🥴😵🤯🤠",
+            "👍👎👌🤌✌🤞🤟🤘🤙👈👉👆👇☝✋🤚🖐🖖👋🤝🙏💪🦾✍💅👏🙌👐🤲🤜🤛✊👊👤👥👶👧🧒👦👩👨🧑👱👵👴🙇🙋🙆🙅🤷🤦💁🙍🤰🤱💃",
+            "🐶🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🙈🙉🙊🐒🐔🐧🐦🐤🐣🐥🦆🦅🦉🦇🐺🐗🐴🦄🐝🐛🦋🐌🐞🐜🦗🕷🦂🐢🐍🦎🐙🦑🦐🦞🦀🐡🐠🐟🐬🐳🦈",
+            "🍏🍎🍐🍊🍋🍌🍉🍇🍓🍈🍒🍑🥭🍍🥥🥝🍅🍆🥑🥦🥬🥒🌶🌽🥕🧄🧅🥔🍠🥐🍞🥖🧀🥚🍳🥞🧇🥓🍔🍟🍕🌭🥪🌮🌯🥗🍝🍜🍲🍛🍣🍱🍤🍩🍪🎂",
+            "⚽🏀🏈⚾🥎🎾🏐🏉🎱🏓🏸🥅🏒🏑🥍🏏⛳🏹🎣🥊🥋🎽🛹🛷🥌🎿⛸🥾🎒🎓📱💻⌨🖥🖨🖱💾💿📀🎮🕹🎲🧩🎯🎨🎤🎧🎬📷📹📺📻🎵🎹🏅🥇",
+            "🚗🚕🚙🚌🚎🏎🚓🚑🚒🚐🚚🚛🚜🛴🚲🛵🏍🚨🚔🚍🚘🚖🚡🚠🚟🚃🚋🚞🚝🚄🚅🚈🚂🚆🚇🚊🚉✈🛫🛬🚀🛰🚁🛸⛵🚤🛳⛴🚢⚓🚧🚦🚥🗺🧭🚏",
+            "❗❓‼⁉💯🔅🔆⚠🚸🔱⚜🔰♻✅❎✳❇✴🆚🅰🅱🆎🅾💠♈♉♊♋♌♍♎♏♐♑♒♓⛎🔀🔁🔂▶◀🔼🔽⏩⏪⏫⏬⏭⏮⏯🔒🔓🔔🔕🔇",
+            "💗💓💞💕💟💔💖💘💙💚💛💜🧡🤍🤎🖤💢💥💫💦💨💣💬💭💤👁🧠👣👀👅👄👑🎩💐🌹🌺🌻🌼🌷🌱🌲🌳🌴🌵🌾🌿🍀🍁🍂🍃🌍🌎🌏🌞🌝🌚",
+            "☀🌤⛅🌥☁🌦🌧⛈🌩🌪🌈❄☃⛄🔥💧☔⚡🌊🌋🏔⛰🌄🌅🌇🌆🏙🌃🌉🌌🌠🎑🗻🏕🏖🏜🌍🌎🌏🌕🌖🌗🌘🌑🌒🌓🌔🌙⭐🌟💫✨☄🌫🌬🌀",
+            "⌚📲📱💻⌨🖥🖨🖱💽💾💿📀📷📸📹🎥📞☎📟📠📺📻🎙🎚🎛⏰⏲⌛⏳📡🔋🔌💡🔦🕯🪔🧯🛢💸💵💴💶💷💰💳🧾💎⚖🔧🔨⚒🛠⛏🔩⚙🧱"
     };
 
     private static final class Key {
@@ -1972,7 +1974,7 @@ public class RinganIme extends InputMethodService {
         emojiArea.addView(tabs);
 
         List<String> cps = splitCps(EMOJI_CATS[emojiCat]);
-        int max = Math.min(cps.size(), 40);
+        int max = Math.min(cps.size(), 56);
         LinearLayout row = null;
         for (int i = 0; i < max; i++) {
             if (i % 8 == 0) {
