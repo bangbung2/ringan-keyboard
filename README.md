@@ -5,7 +5,7 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 
 - Package: `com.ringan.keyboard` · minSdk 21 (Android 5.0) · targetSdk 33 (Android 13)
 - Izin: `INTERNET` (terjemahan), `SYSTEM_ALERT_WINDOW` (hanya untuk mode keyboard melayang; bisa dimatikan)
-- APK rilis: **`RinganKeyboard-v1.16.apk`** (ditandatangani, siap sideload)
+- APK rilis: **`RinganKeyboard-v1.17.apk`** (ditandatangani, siap sideload)
 
 ## Cara pasang
 
@@ -99,6 +99,7 @@ Keystore rilis ada di repo: `ringan-release.jks` (alias `ringan`, password store
 
 ## Changelog
 
+- **v1.17** — ukuran huruf semua tombol disamakan (tidak ada huruf yang lebih besar sebagian), jarak antar tombol ditambah sedikit lebih lega.
 - **v1.16** — pengaturan **Tinggi keyboard** (85–145%) dan **Lebar keyboard** (80–100%): tinggi tombol + ukuran huruf menyesuaikan otomatis, layout tetap rapi.
 - **v1.15** — perbaikan: simbol di pojok kanan atas tombol huruf sebelumnya tertutup tombol (elevasi), sekarang tampil jelas dengan warna biru muda.
 - **v1.14** — simbol tekan lama (@ # $ …) dipindah ke pojok kanan atas tiap tombol huruf dengan ukuran lebih kecil, tidak lagi menempel di samping huruf.

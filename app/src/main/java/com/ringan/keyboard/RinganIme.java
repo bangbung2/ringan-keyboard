@@ -639,9 +639,14 @@ public class RinganIme extends InputMethodService {
             keyboardArea.addView(rNum);
 
             String[] lay = layoutFor(kbLang);
-            addLetterRow(lay[1], 0f, 0);
-            addLetterRow(lay[2], 0.35f, 1);
-            addShiftRow(lay[3], 2);
+            int lts = 19;
+            for (int i = 1; i <= 3; i++) {
+                if (splitCps(lay[i]).size() > 10) lts = 16;
+            }
+            addLetterRow(lay[1], 0f, 0, lts);
+            addLetterRow(lay[2], 0.35f, 1, lts);
+            addShiftRow(lay[3], 2, lts);
+            equalizeLetters();
             addBottomRow("?123", null);
         } else {
             LinearLayout r0 = newRow();
@@ -668,10 +673,9 @@ public class RinganIme extends InputMethodService {
         refreshMods();
     }
 
-    private void addLetterRow(String letters, float side, int rowIdx) {
+    private void addLetterRow(String letters, float side, int rowIdx, int ts) {
         LinearLayout row = newRow();
         if (side > 0f) row.addView(spacer(side));
-        int ts = letters.length() > 10 ? 16 : 19;
         List<String> cps = splitCps(letters);
         for (int i = 0; i < cps.size(); i++) {
             char c = cps.get(i).charAt(0);
@@ -683,10 +687,9 @@ public class RinganIme extends InputMethodService {
         keyboardArea.addView(row);
     }
 
-    private void addShiftRow(String letters, int rowIdx) {
+    private void addShiftRow(String letters, int rowIdx, int ts) {
         LinearLayout row = newRow();
         shiftBtn = addKey(row, new Key("⇧", T_SHIFT, 0, 1.3f, 20));
-        int ts = letters.length() > 10 ? 16 : 19;
         List<String> cps = splitCps(letters);
         for (int i = 0; i < cps.size(); i++) {
             char c = cps.get(i).charAt(0);
@@ -817,7 +820,7 @@ public class RinganIme extends InputMethodService {
     private View spacer(float weight) {
         View v = new View(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, keyH(), weight);
-        lp.setMargins(dp(3), dp(2), dp(3), dp(2));
+        lp.setMargins(dp(4), dp(2), dp(4), dp(2));
         v.setLayoutParams(lp);
         return v;
     }
@@ -849,7 +852,7 @@ public class RinganIme extends InputMethodService {
         b.setFocusable(false);
         b.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, keyH(), weight);
-        lp.setMargins(dp(3), dp(2), dp(3), dp(2));
+        lp.setMargins(dp(4), dp(2), dp(4), dp(2));
         b.setLayoutParams(lp);
         if (l != null) b.setOnClickListener(l);
         fitOneLine(b);
@@ -857,11 +860,36 @@ public class RinganIme extends InputMethodService {
     }
 
     /** Pastikan teks tombol selalu satu baris: perkecil otomatis bila tidak muat. */
+    /** Samakan ukuran huruf semua tombol huruf: yang paling lebar menentukan, sisanya ikut. */
+    private void equalizeLetters() {
+        if (keyboardArea == null) return;
+        keyboardArea.post(new Runnable() {
+            @Override
+            public void run() {
+                if (letterButtons.isEmpty()) return;
+                float minRatio = 1f;
+                for (Button b : letterButtons) {
+                    int avail = b.getWidth() - b.getPaddingLeft() - b.getPaddingRight();
+                    if (avail <= 0) continue;
+                    String up = upperOf(String.valueOf(b.getText()));
+                    float need = b.getPaint().measureText(up);
+                    if (need > avail) minRatio = Math.min(minRatio, (avail - 1f) / need);
+                }
+                if (minRatio < 0.999f) {
+                    for (Button b : letterButtons) {
+                        b.setTextSize(TypedValue.COMPLEX_UNIT_PX, b.getTextSize() * minRatio);
+                    }
+                }
+            }
+        });
+    }
+
     private void fitOneLine(final Button b) {
         b.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override
             public void onLayoutChange(View v, int left, int top, int right, int bottom,
                                        int oLeft, int oTop, int oRight, int oBottom) {
+                if (letterButtons.contains(b)) return;
                 int avail = (right - left) - b.getPaddingLeft() - b.getPaddingRight();
                 CharSequence cs = b.getText();
                 if (avail <= 0 || cs == null || cs.length() == 0) return;
