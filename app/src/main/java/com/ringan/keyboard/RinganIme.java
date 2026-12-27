@@ -658,9 +658,7 @@ public class RinganIme extends InputMethodService {
             char c = cps.get(i).charAt(0);
             Key k = new Key(cps.get(i), T_CHAR, c, 1f, ts);
             k.alts = altsForLetter(c, rowIdx, i);
-            Button b = addKey(row, k);
-            letterButtons.add(b);
-            letterChars.add(c);
+            addLetterKey(row, k, c);
         }
         if (side > 0f) row.addView(spacer(side));
         keyboardArea.addView(row);
@@ -675,9 +673,7 @@ public class RinganIme extends InputMethodService {
             char c = cps.get(i).charAt(0);
             Key k = new Key(cps.get(i), T_CHAR, c, 1f, ts);
             k.alts = altsForLetter(c, rowIdx, i);
-            Button b = addKey(row, k);
-            letterButtons.add(b);
-            letterChars.add(c);
+            addLetterKey(row, k, c);
         }
         addDelKey(row);
         keyboardArea.addView(row);
@@ -984,21 +980,40 @@ public class RinganIme extends InputMethodService {
     }
 
     /** Label huruf; saat tekan-lama-simbol aktif, simbolnya tampil kecil di atas huruf. */
+    /** Label huruf saja (kecil/besar); simbol tekan lama tampil di pojok kanan atas tombol. */
     private CharSequence letterLabel(char c, boolean upper) {
         String base = String.valueOf(c);
-        if (upper) base = upperOf(base);
-        if (!longSym) return base;
-        String sy = symOfLetter(c);
-        if (sy == null) return base;
-        SpannableStringBuilder sb = new SpannableStringBuilder();
-        sb.append(base);
-        int start = sb.length();
-        sb.append(sy);
-        int end = sb.length();
-        sb.setSpan(new RelativeSizeSpan(0.62f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb.setSpan(new SuperscriptSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        sb.setSpan(new ForegroundColorSpan(C_TEXT_DIM), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return sb;
+        return upper ? upperOf(base) : base;
+    }
+
+    /** Tombol huruf + (bila aktif) simbol kecil di pojok kanan atas, tidak berdampingan dengan huruf. */
+    private void addLetterKey(LinearLayout row, Key k, char c) {
+        Button b = addKey(row, k);
+        letterButtons.add(b);
+        letterChars.add(c);
+        if (!longSym) return;
+        final String sy = symOfLetter(c);
+        if (sy == null) return;
+        LinearLayout.LayoutParams blp = (LinearLayout.LayoutParams) b.getLayoutParams();
+        row.removeView(b);
+        FrameLayout box = new FrameLayout(this);
+        box.setLayoutParams(blp);
+        b.setLayoutParams(new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        box.addView(b);
+        TextView hint = new TextView(this);
+        hint.setText(sy);
+        hint.setTextColor(C_TEXT_DIM);
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, scaled(8));
+        hint.setIncludeFontPadding(false);
+        hint.setGravity(Gravity.TOP | Gravity.END);
+        hint.setPadding(0, dp(3), dp(5), 0);
+        hint.setClickable(false);
+        hint.setFocusable(false);
+        hint.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        box.addView(hint, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        row.addView(box);
     }
 
     private void refreshMods() {

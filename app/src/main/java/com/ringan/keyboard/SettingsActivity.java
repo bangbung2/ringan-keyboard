@@ -214,7 +214,7 @@ public class SettingsActivity extends Activity {
         ll.addView(cbLongSym);
 
         TextView noteSym = new TextView(this);
-        noteSym.setText("Bila aktif: simbol tampil kecil di pojok atas tiap tombol huruf (mis. q dengan @ kecil di atasnya), "
+        noteSym.setText("Bila aktif: simbol tampil kecil di pojok kanan atas tiap tombol huruf (mis. q dengan @ kecil di atasnya), "
                 + "dan menahan tombol huruf akan memunculkan bar pilihan besar di bagian atas keyboard dengan simbol di urutan pertama "
                 + "(mis. q → @, w → #, e → $, r → %, t → &, y → *, u → -, i → +, o → (, p → )). "
                 + "Angka dan aksen tetap tersedia di popup yang sama.");
