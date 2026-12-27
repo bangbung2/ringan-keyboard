@@ -802,7 +802,7 @@ public class RinganIme extends InputMethodService {
     private View spacer(float weight) {
         View v = new View(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), weight);
-        lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+        lp.setMargins(dp(3), dp(2), dp(3), dp(2));
         v.setLayoutParams(lp);
         return v;
     }
@@ -828,7 +828,7 @@ public class RinganIme extends InputMethodService {
         b.setFocusable(false);
         b.setBackground(bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), weight);
-        lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+        lp.setMargins(dp(3), dp(2), dp(3), dp(2));
         b.setLayoutParams(lp);
         if (l != null) b.setOnClickListener(l);
         fitOneLine(b);
