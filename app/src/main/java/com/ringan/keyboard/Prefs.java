@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,6 +21,7 @@ public final class Prefs {
     public static final String KEY_SNIPPETS = "snippets";
 
     private static final int MAX_CLIPS = 20;
+    private static final int MAX_PINNED = 50;
 
     public static SharedPreferences get(Context c) {
         return c.getSharedPreferences(NAME, Context.MODE_PRIVATE);
@@ -59,24 +61,82 @@ public final class Prefs {
 
     // ---------- papan klip ----------
 
-    public static List<String> clips(Context c) {
-        List<String> out = new ArrayList<String>();
+    private static final class Clip {
+        final String text;
+        boolean pinned;
+
+        Clip(String text, boolean pinned) {
+            this.text = text;
+            this.pinned = pinned;
+        }
+    }
+
+    private static List<Clip> loadClips(Context c) {
+        List<Clip> out = new ArrayList<Clip>();
         String raw = get(c).getString(KEY_CLIPS, "[]");
         try {
             JSONArray a = new JSONArray(raw);
             for (int i = 0; i < a.length(); i++) {
-                String s = a.optString(i, null);
-                if (s != null && s.length() > 0) out.add(s);
+                Object o = a.opt(i);
+                if (o instanceof String) {
+                    String s = (String) o;
+                    if (s.length() > 0) out.add(new Clip(s, false));
+                } else if (o instanceof JSONObject) {
+                    JSONObject j = (JSONObject) o;
+                    String s = j.optString("t", "");
+                    if (s.length() > 0) out.add(new Clip(s, j.optBoolean("p", false)));
+                }
             }
         } catch (Throwable ignore) {
         }
         return out;
     }
 
-    public static void saveClips(Context c, List<String> list) {
+    private static void saveClips(Context c, List<Clip> list) {
         JSONArray a = new JSONArray();
-        for (int i = 0; i < list.size() && i < MAX_CLIPS; i++) a.put(list.get(i));
+        for (Clip cl : list) {
+            try {
+                JSONObject j = new JSONObject();
+                j.put("t", cl.text);
+                j.put("p", cl.pinned);
+                a.put(j);
+            } catch (Throwable ignore) {
+            }
+        }
         get(c).edit().putString(KEY_CLIPS, a.toString()).apply();
+    }
+
+    /** Teks papan klip: yang disematkan (pin) tampil lebih dulu. */
+    public static List<String> clips(Context c) {
+        List<String> out = new ArrayList<String>();
+        List<Clip> list = loadClips(c);
+        for (Clip cl : list) if (cl.pinned) out.add(cl.text);
+        for (Clip cl : list) if (!cl.pinned) out.add(cl.text);
+        return out;
+    }
+
+    /** Teks + status pin: [0] teks, [1] "1" bila disematkan. */
+    public static List<String[]> clipsInfo(Context c) {
+        List<String[]> out = new ArrayList<String[]>();
+        List<Clip> list = loadClips(c);
+        for (Clip cl : list) if (cl.pinned) out.add(new String[]{cl.text, "1"});
+        for (Clip cl : list) if (!cl.pinned) out.add(new String[]{cl.text, "0"});
+        return out;
+    }
+
+    public static boolean isPinned(Context c, String s) {
+        for (Clip cl : loadClips(c)) {
+            if (cl.text.equals(s)) return cl.pinned;
+        }
+        return false;
+    }
+
+    public static void setPinned(Context c, String s, boolean pinned) {
+        List<Clip> list = loadClips(c);
+        for (Clip cl : list) {
+            if (cl.text.equals(s)) cl.pinned = pinned;
+        }
+        saveClips(c, list);
     }
 
     public static void addClip(Context c, String s) {
@@ -84,22 +144,46 @@ public final class Prefs {
         String v = s.trim();
         if (v.length() == 0) return;
         if (v.length() > 2000) v = v.substring(0, 2000);
-        List<String> list = clips(c);
+        List<Clip> list = loadClips(c);
+        boolean wasPinned = false;
         for (int i = list.size() - 1; i >= 0; i--) {
-            if (list.get(i).equals(v)) list.remove(i);
+            if (list.get(i).text.equals(v)) {
+                wasPinned = list.get(i).pinned;
+                list.remove(i);
+            }
         }
-        list.add(0, v);
+        list.add(0, new Clip(v, wasPinned));
+        // Batasi riwayat biasa saja; yang disematkan tidak ikut terhapus.
+        int unpinned = 0;
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (list.get(i).pinned) continue;
+            unpinned++;
+            if (unpinned > MAX_CLIPS) list.remove(i);
+        }
+        int pinned = 0;
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (!list.get(i).pinned) continue;
+            pinned++;
+            if (pinned > MAX_PINNED) list.remove(i);
+        }
         saveClips(c, list);
     }
 
     public static void removeClip(Context c, String s) {
-        List<String> list = clips(c);
-        list.remove(s);
+        List<Clip> list = loadClips(c);
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (list.get(i).text.equals(s)) list.remove(i);
+        }
         saveClips(c, list);
     }
 
+    /** Bersihkan riwayat biasa; yang disematkan (pin) tetap disimpan. */
     public static void clearClips(Context c) {
-        get(c).edit().putString(KEY_CLIPS, "[]").apply();
+        List<Clip> list = loadClips(c);
+        for (int i = list.size() - 1; i >= 0; i--) {
+            if (!list.get(i).pinned) list.remove(i);
+        }
+        saveClips(c, list);
     }
 
     // ---------- balas cepat (kata kunci -> teks) ----------

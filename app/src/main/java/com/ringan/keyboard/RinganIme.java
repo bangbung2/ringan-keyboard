@@ -1530,6 +1530,7 @@ public class RinganIme extends InputMethodService {
             @Override
             public void onClick(View v) {
                 Prefs.clearClips(RinganIme.this);
+                Toast.makeText(RinganIme.this, "Riwayat biasa dibersihkan — yang 📌 tetap disimpan", Toast.LENGTH_SHORT).show();
                 buildClipPanel();
             }
         });
@@ -1545,7 +1546,7 @@ public class RinganIme extends InputMethodService {
         head.addView(close);
         panelArea.addView(head);
 
-        List<String> clips = Prefs.clips(this);
+        List<String[]> clips = Prefs.clipsInfo(this);
         if (clips.isEmpty()) {
             TextView tv = new TextView(this);
             tv.setText("Belum ada riwayat. Salin teks dulu (Ctrl+C atau tombol Salin), lalu buka lagi.");
@@ -1556,12 +1557,22 @@ public class RinganIme extends InputMethodService {
             return;
         }
 
-        int max = Math.min(clips.size(), 12);
+        int max = Math.min(clips.size(), 14);
         for (int i = 0; i < max; i++) {
-            final String s = clips.get(i);
+            final String s = clips.get(i)[0];
+            final boolean pinned = "1".equals(clips.get(i)[1]);
+
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+            rlp.setMargins(dp(6), dp(2), dp(6), dp(2));
+            row.setLayoutParams(rlp);
+
             Button b = new Button(this);
             b.setAllCaps(false);
-            b.setText(preview(s, 80));
+            b.setText((pinned ? "📌 " : "") + preview(s, 70));
             b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             b.setTextColor(C_TEXT);
             b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
@@ -1570,10 +1581,7 @@ public class RinganIme extends InputMethodService {
             b.setSingleLine(true);
             b.setEllipsize(TextUtils.TruncateAt.END);
             b.setBackground(bgKey());
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
-            lp.setMargins(dp(6), dp(2), dp(6), dp(2));
-            b.setLayoutParams(lp);
+            b.setLayoutParams(new LinearLayout.LayoutParams(0, dp(44), 1f));
             b.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -1591,11 +1599,39 @@ public class RinganIme extends InputMethodService {
                     return true;
                 }
             });
-            panelArea.addView(b);
+            row.addView(b);
+
+            Button pin = new Button(this);
+            pin.setAllCaps(false);
+            pin.setText(pinned ? "📌" : "📍");
+            pin.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            pin.setTextColor(C_TEXT);
+            pin.setIncludeFontPadding(false);
+            pin.setPadding(0, 0, 0, 0);
+            pin.setMinimumWidth(0);
+            pin.setMinimumHeight(0);
+            pin.setBackground(pinned ? bgAccent() : bgSpecial());
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(dp(46), dp(44));
+            plp.setMargins(dp(2), 0, 0, 0);
+            pin.setLayoutParams(plp);
+            pin.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    boolean now = !pinned;
+                    Prefs.setPinned(RinganIme.this, s, now);
+                    Toast.makeText(RinganIme.this,
+                            now ? "Disematkan — tidak akan hilang" : "Sematan dilepas",
+                            Toast.LENGTH_SHORT).show();
+                    buildClipPanel();
+                }
+            });
+            row.addView(pin);
+
+            panelArea.addView(row);
         }
 
         TextView hint = new TextView(this);
-        hint.setText("Ketuk = tempel · tekan lama = hapus");
+        hint.setText("Ketuk = tempel · tekan lama = hapus · 📍 = sematkan agar tidak hilang");
         hint.setTextColor(C_TEXT_DIM);
         hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         hint.setPadding(dp(12), dp(4), dp(12), dp(6));

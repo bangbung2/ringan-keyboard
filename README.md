@@ -5,7 +5,7 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 
 - Package: `com.ringan.keyboard` · minSdk 21 (Android 5.0) · targetSdk 33 (Android 13)
 - Izin: `INTERNET` (terjemahan), `SYSTEM_ALERT_WINDOW` (hanya untuk mode keyboard melayang; bisa dimatikan)
-- APK rilis: **`RinganKeyboard-v1.5.apk`** (ditandatangani, siap sideload)
+- APK rilis: **`RinganKeyboard-v1.6.apk`** (ditandatangani, siap sideload)
 
 ## Cara pasang
 
@@ -31,7 +31,9 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 ### Baris atas
 - **Ctrl**: tekan sekali → aktif untuk satu kali pakai. Ctrl + A/C/V/X/Z/Y (pilih semua, salin, tempel, potong, undo, redo), Ctrl + ⌫ hapus satu kata, Ctrl + panah lompat kata.
 - **Terjemah**: ambil kata sebelum kursor (atau teks yang diseleksi) → panel hasil: **Ganti / Sisipkan / Salin / Tutup**.
-- **📋**: papan klip — riwayat salinan (maks 20), ketuk untuk tempel, tekan lama untuk hapus.
+- **📋**: papan klip — riwayat salinan (maks 20 riwayat biasa + 50 yang disematkan).
+  - Ketuk item = tempel · tekan lama = hapus.
+  - Tombol **📍** di kanan item = sematkan (📌); item tersemat **tidak ikut terhapus** saat riwayat penuh atau saat menekan **Bersihkan**, dan selalu tampil paling atas. Tekan **📌** lagi untuk melepas sematan. Item tersemat tetap bisa dihapus lewat tekan lama.
 - **💬**: balas cepat — daftar kata kunci → teks siap pakai.
 - **← ↑ ↓ →**: gerak kursor; ⇧ + panah = pilih teks.
 - **⚙**: buka Pengaturan.
@@ -95,6 +97,7 @@ Keystore rilis ada di repo: `ringan-release.jks` (alias `ringan`, password store
 
 ## Changelog
 
+- **v1.6** — papan klip: tombol sematkan 📍/📌 — item tersemat tidak hilang walau riwayat penuh atau Bersihkan ditekan; tetap bisa dihapus (tekan lama / tombol sematkan dilepas).
 - **v1.5** — baris angka 1–0 selalu tampil di atas huruf (tidak perlu tekan lama lagi); tekan lama angka memberi simbol alternatif.
 - **v1.4** — balas cepat tidak lagi mengganti otomatis: saat kata kunci diketik muncul popup **Pakai / Biarkan** (pilih pakai template atau pertahankan kata asli).
 - **v1.3** — huruf kecil/besar mengikuti ⇧ & Caps Lock; perbaikan aturan Turki i → İ; preset ukuran huruf; tekan lama untuk angka/aksen/simbol; halaman simbol kedua; panel emoji; papan klip; balas cepat (kata kunci → teks); keyboard melayang yang bisa digeser; ⌫ hapus cepat; spasi dua kali = titik.
