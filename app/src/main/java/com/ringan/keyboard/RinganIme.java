@@ -1,0 +1,1680 @@
+package com.ringan.keyboard;
+
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.PixelFormat;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.inputmethodservice.InputMethodService;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.util.DisplayMetrics;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+public class RinganIme extends InputMethodService {
+
+    private static final int C_BG = 0xFF1B1B20;
+    private static final int C_KEY = 0xFF2C2C33;
+    private static final int C_KEY_PRESSED = 0xFF4A4A55;
+    private static final int C_SPECIAL = 0xFF3A3A44;
+    private static final int C_SPECIAL_PRESSED = 0xFF575763;
+    private static final int C_ACCENT = 0xFF4F8EF7;
+    private static final int C_ACCENT_PRESSED = 0xFF3D74D1;
+    private static final int C_TEXT = 0xFFFFFFFF;
+    private static final int C_TEXT_DIM = 0xFFB9B9C4;
+
+    private static final int T_CHAR = 0;
+    private static final int T_SHIFT = 1;
+    private static final int T_DEL = 2;
+    private static final int T_ENTER = 3;
+    private static final int T_SPACE = 4;
+    private static final int T_CTRL = 5;
+    private static final int T_MODE = 6;
+    private static final int T_TRANS = 7;
+    private static final int T_SETTINGS = 8;
+    private static final int T_ARROW = 9;
+    private static final int T_EMOJI = 10;
+    private static final int T_CLIP = 11;
+    private static final int T_SNIPPET = 12;
+    private static final int T_KB = 13;
+
+    private static final int LONG_NONE = 0;
+    private static final int LONG_FLOAT = 1;
+
+    private static final int M_LETTERS = 0;
+    private static final int M_SYMBOLS = 1;
+
+    private static final float[] FONT_SCALES = {0.88f, 1.0f, 1.15f, 1.3f};
+
+    /** Layout keyboard per bahasa: {kode, baris1, baris2, baris3}. */
+    private static final String[][] KB_LAYOUTS = {
+            {"latin", "qwertyuiop", "asdfghjkl", "zxcvbnm"},
+            {"tr", "qwertyuıopğü", "asdfghjklşi", "zxcvbnmöç"},
+            {"ar", "ضصثقفغعهخحجد", "شسيبلاتنمكط", "ذئءؤرىةوزظ"},
+            {"es", "qwertyuiop", "asdfghjklñ", "zxcvbnm"},
+            {"de", "qwertzuiopü", "asdfghjklöä", "yxcvbnm"},
+            {"fr", "azertyuiop", "qsdfghjklm", "wxcvbn"}
+    };
+
+    private static final String DIGITS = "1234567890";
+    private static final String SYM_ROW2 = "-_:;()/@#&%";
+    private static final String SYM_ROW3 = ",.?!'\"*+=<>~";
+
+    /** Huruf yang punya varian aksen (tekan lama). */
+    private static final String[][] ACCENTS = {
+            {"a", "áàâäãå"}, {"e", "éèêë"}, {"i", "íìîï"}, {"o", "óòôöõø"}, {"u", "úùûü"},
+            {"c", "ç"}, {"n", "ñ"}, {"s", "ßśš"}, {"y", "ýÿ"}, {"z", "žź"},
+            {"d", "đ"}, {"g", "ğ"}, {"l", "ł"}, {"r", "ř"}, {"t", "ť"}, {"k", "ķ"},
+            {"ı", "i"}, {"ğ", "g"}, {"ş", "s"}, {"ö", "óòô"}, {"ü", "úùû"}, {"ç", "c"}
+    };
+
+    /** Simbol alternatif saat ditekan lama di halaman simbol. */
+    private static final String[][] SYM_ALTS = {
+            {"$", "€£¥₺"}, {"%", "‰"}, {"-", "–—•"}, {"*", "×÷"}, {"+", "±"},
+            {"(", "[{"}, {")", "]}"}, {"\"", "“”„"}, {"'", "‘’`"}, {"?", "¿"}, {"!", "¡"},
+            {"/", "\\|"}, {"=", "≠≈"}, {"_", "—"}, {":", "…"}, {";", "~"}, {"#", "№"},
+            {"&", "§"}, {"<", "«"}, {">", "»"}, {"[", "【"}, {"]", "】"}, {"°", "℃℉"},
+            {"€", "£¥₺$"}, {"¥", "€£₺"}, {"©", "®™"}, {"•", "◦▪"}, {"×", "÷"}, {"÷", "×"}
+    };
+
+    /** Emoji per kategori (8 kolom per baris, maks 40 per kategori). */
+    private static final String[] EMOJI_CATS = {
+            "😀😃😄😁😆😅😂🤣🙂🙃😉😊😇🥰😍🤩😘😗😚😙😋😛😜🤪😝🤑🤗🤭🤫🤔🤐🤨😐😑😶😏😒🙄😬🤥😌",
+            "👍👎👌🤌✌🤞🤟🤘🤙👈👉👆👇☝✋🤚🖐🖖👋🤝🙏💪🦾✍💅👏🙌👐🤲🤜🤛✊👊👤👥👶👧🧒👦👩",
+            "🐶🐱🐭🐹🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🙈🙉🙊🐒🐔🐧🐦🐤🐣🐥🦆🦅🦉🦇🐺🐗🐴🦄🐝🐛🦋🐌🐞🐜",
+            "🍏🍎🍐🍊🍋🍌🍉🍇🍓🍈🍒🍑🥭🍍🥥🥝🍅🍆🥑🥦🥬🥒🌶🌽🥕🧄🧅🥔🍠🥐🍞🥖🧀🥚🍳🥞🧇🥓🍔",
+            "⚽🏀🏈⚾🥎🎾🏐🏉🎱🏓🏸🥅🏒🏑🥍🏏⛳🏹🎣🥊🥋🎽🛹🛷🥌🎿⛸🥾🎒🎓📱💻⌨🖥🖨🖱💾💿📀",
+            "🚗🚕🚙🚌🚎🏎🚓🚑🚒🚐🚚🚛🚜🛴🚲🛵🏍🚨🚔🚍🚘🚖🚡🚠🚟🚃🚋🚞🚝🚄🚅🚈🚂🚆🚇🚊🚉✈🛫",
+            "❗❓‼⁉💯🔅🔆⚠🚸🔱⚜🔰♻✅❎✳❇✴🆚🅰🅱🆎🅾💠♈♉♊♋♌♍♎♏♐♑♒♓⛎🔀🔁🔂▶",
+            "💗💓💞💕💟💔💖💘💙💚💛💜🧡🤍🤎🖤💢💥💫💦💨💣💬💭💤👁🧠👣👀👅👄👑🎩💐🌹🌺🌻🌼🌷🌱"
+    };
+
+    private static final class Key {
+        final String label;
+        final int type;
+        final int code;
+        final float weight;
+        final int textSize;
+        final boolean special;
+        String alts = null;
+        int longAct = LONG_NONE;
+
+        Key(String label, int type, int code, float weight, int textSize) {
+            this.label = label;
+            this.type = type;
+            this.code = code;
+            this.weight = weight;
+            this.textSize = textSize;
+            this.special = type != T_CHAR;
+        }
+    }
+
+    // view
+    private FrameLayout rootView;
+    private LinearLayout content;
+    private LinearLayout keyboardArea;
+    private LinearLayout panelArea;
+    private LinearLayout emojiArea;
+    private FrameLayout popupLayer;
+
+    private final List<Button> letterButtons = new ArrayList<Button>();
+    private final List<Character> letterChars = new ArrayList<Character>();
+
+    // state
+    private boolean shift = false;
+    private boolean capsLock = false;
+    private boolean ctrl = false;
+    private int kbMode = M_LETTERS;
+    private int symPage = 0;
+    private int emojiCat = 0;
+    private long lastShiftTap = 0;
+    private long lastSpaceTap = 0;
+    private String kbLang = "latin";
+    private int fontSize = 1;
+
+    private Button shiftBtn;
+    private Button ctrlBtn;
+
+    // translate panel
+    private TextView tvWord;
+    private TextView tvResult;
+    private TextView tvDirection;
+    private Button btnReplace;
+    private Button btnInsert;
+    private Button btnCopy;
+
+    private String twWord = null;
+    private int twLen = 0;
+    private boolean twSelected = false;
+    private String twResult = null;
+
+    private int translateSeq = 0;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+
+    // floating mode
+    private boolean floating = false;
+    private boolean inputIsTiny = false;
+    private WindowManager wm;
+    private FrameLayout overlayView;
+    private WindowManager.LayoutParams overlayLp;
+    private View tinyView;
+
+    @Override
+    public View onCreateInputView() {
+        ensureUi();
+        if (floating) {
+            removeOverlay();
+            floating = false;
+        }
+        if (rootView.getParent() instanceof ViewGroup) {
+            try {
+                ((ViewGroup) rootView.getParent()).removeView(rootView);
+            } catch (Throwable ignore) {
+            }
+        }
+        return rootView;
+    }
+
+    @Override
+    public boolean onEvaluateFullscreenMode() {
+        return false;
+    }
+
+    @Override
+    public void onStartInputView(EditorInfo info, boolean restarting) {
+        super.onStartInputView(info, restarting);
+        ensureUi();
+        String lang = Prefs.kbLang(this);
+        int fs = Prefs.fontSize(this);
+        if (!lang.equals(kbLang) || fs != fontSize) {
+            kbLang = lang;
+            fontSize = fs;
+            kbMode = M_LETTERS;
+            symPage = 0;
+            emojiArea.removeAllViews();
+            buildKeyboard();
+        }
+        shift = false;
+        capsLock = false;
+        ctrl = false;
+        lastShiftTap = 0;
+        lastSpaceTap = 0;
+        closePanel();
+        closeEmoji();
+        refreshMods();
+        captureClipboard();
+
+        if (Prefs.isFloat(this)) {
+            if (canOverlay()) {
+                enterFloating();
+            } else {
+                Prefs.setFloat(this, false);
+                Toast.makeText(this, "Izin 'tampil di atas aplikasi' belum diberikan — keyboard kembali normal", Toast.LENGTH_LONG).show();
+                exitFloating();
+            }
+        } else {
+            exitFloating();
+        }
+    }
+
+    @Override
+    public void onWindowShown() {
+        super.onWindowShown();
+        if (Prefs.isFloat(this) && canOverlay()) enterFloating();
+    }
+
+    @Override
+    public void onWindowHidden() {
+        super.onWindowHidden();
+        teardownFloating();
+    }
+
+    @Override
+    public void onFinishInputView(boolean finishingInput) {
+        super.onFinishInputView(finishingInput);
+        teardownFloating();
+    }
+
+    @Override
+    public void onDestroy() {
+        teardownFloating();
+        super.onDestroy();
+    }
+
+    @Override
+    public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (floating && overlayLp != null && overlayView != null && wm != null) {
+            try {
+                DisplayMetrics dm = getResources().getDisplayMetrics();
+                int w = Math.min(dm.widthPixels - dp(10), dp(460));
+                overlayLp.width = w;
+                overlayLp.x = Math.min(overlayLp.x, Math.max(0, dm.widthPixels - w));
+                clampLp();
+                wm.updateViewLayout(overlayView, overlayLp);
+            } catch (Throwable ignore) {
+            }
+        }
+    }
+
+    // ---------- floating keyboard ----------
+
+    private boolean canOverlay() {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        try {
+            return Settings.canDrawOverlays(this);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private void teardownFloating() {
+        if (overlayView != null) removeOverlay();
+        floating = false;
+    }
+
+    private void removeOverlay() {
+        if (overlayView != null && wm != null) {
+            try {
+                wm.removeView(overlayView);
+            } catch (Throwable ignore) {
+            }
+        }
+        overlayView = null;
+    }
+
+    private void enterFloating() {
+        if (floating && overlayView != null) return;
+        ensureUi();
+        try {
+            ViewParent p = rootView.getParent();
+            if (p instanceof ViewGroup) ((ViewGroup) p).removeView(rootView);
+
+            if (tinyView == null) {
+                tinyView = new View(this);
+                tinyView.setMinimumHeight(1);
+                tinyView.setLayoutParams(new ViewGroup.LayoutParams(1, 1));
+            }
+            setInputView(tinyView);
+            inputIsTiny = true;
+
+            wm = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+            final FrameLayout ov = new FrameLayout(this);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(C_BG);
+            bg.setCornerRadius(dp(16));
+            bg.setStroke(dp(1), 0xFF4A4A56);
+            ov.setBackground(bg);
+
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+
+            LinearLayout handle = new LinearLayout(this);
+            handle.setOrientation(LinearLayout.HORIZONTAL);
+            handle.setGravity(Gravity.CENTER_VERTICAL);
+            handle.setPadding(dp(12), 0, dp(6), 0);
+            handle.setBackgroundColor(0xFF26262E);
+
+            TextView ht = new TextView(this);
+            ht.setText("⋮⋮  Geser keyboard");
+            ht.setTextColor(C_TEXT_DIM);
+            ht.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            handle.addView(ht, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            Button dock = new Button(this);
+            dock.setText("⇲");
+            dock.setAllCaps(false);
+            dock.setTextColor(C_TEXT);
+            dock.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            dock.setIncludeFontPadding(false);
+            dock.setPadding(0, 0, 0, 0);
+            dock.setMinimumWidth(0);
+            dock.setMinimumHeight(0);
+            dock.setBackground(bgSpecial());
+            dock.setLayoutParams(new LinearLayout.LayoutParams(dp(46), dp(28)));
+            dock.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Prefs.setFloat(RinganIme.this, false);
+                    exitFloating();
+                    Toast.makeText(RinganIme.this, "Keyboard kembali ke bawah", Toast.LENGTH_SHORT).show();
+                }
+            });
+            handle.addView(dock);
+            col.addView(handle, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(32)));
+
+            col.addView(rootView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            ov.addView(col, new FrameLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+            DisplayMetrics dm = getResources().getDisplayMetrics();
+            int sw = dm.widthPixels;
+            int sh = dm.heightPixels;
+            int w = Math.min(sw - dp(10), dp(460));
+            int x = (sw - w) / 2;
+            int y = (int) (sh * 0.38f);
+
+            int type = (Build.VERSION.SDK_INT >= 26)
+                    ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                    : WindowManager.LayoutParams.TYPE_PHONE;
+            overlayLp = new WindowManager.LayoutParams(w, WindowManager.LayoutParams.WRAP_CONTENT, type,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                    PixelFormat.TRANSLUCENT);
+            overlayLp.gravity = Gravity.TOP | Gravity.START;
+            overlayLp.x = x;
+            overlayLp.y = y;
+
+            handle.setOnTouchListener(new View.OnTouchListener() {
+                float dx, dy;
+                int ox, oy;
+
+                @Override
+                public boolean onTouch(View v, MotionEvent e) {
+                    switch (e.getActionMasked()) {
+                        case MotionEvent.ACTION_DOWN:
+                            dx = e.getRawX();
+                            dy = e.getRawY();
+                            ox = overlayLp.x;
+                            oy = overlayLp.y;
+                            return true;
+                        case MotionEvent.ACTION_MOVE: {
+                            overlayLp.x = ox + (int) (e.getRawX() - dx);
+                            overlayLp.y = oy + (int) (e.getRawY() - dy);
+                            clampLp();
+                            try {
+                                wm.updateViewLayout(ov, overlayLp);
+                            } catch (Throwable ignore) {
+                            }
+                            return true;
+                        }
+                        default:
+                            return false;
+                    }
+                }
+            });
+
+            overlayView = ov;
+            wm.addView(ov, overlayLp);
+            floating = true;
+        } catch (Throwable t) {
+            overlayView = null;
+            floating = false;
+            try {
+                Prefs.setFloat(this, false);
+            } catch (Throwable ignore) {
+            }
+            try {
+                ViewParent p = rootView.getParent();
+                if (p instanceof ViewGroup) ((ViewGroup) p).removeView(rootView);
+            } catch (Throwable ignore) {
+            }
+            try {
+                setInputView(rootView);
+                inputIsTiny = false;
+            } catch (Throwable ignore) {
+            }
+            Toast.makeText(this, "Mode melayang tidak didukung di perangkat ini", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void clampLp() {
+        if (overlayView == null || overlayLp == null) return;
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int w = overlayLp.width;
+        int h = overlayView.getHeight() > 0 ? overlayView.getHeight() : dp(320);
+        overlayLp.x = Math.max(0, Math.min(overlayLp.x, Math.max(0, dm.widthPixels - w)));
+        overlayLp.y = Math.max(0, Math.min(overlayLp.y, Math.max(0, dm.heightPixels - h)));
+    }
+
+    private void exitFloating() {
+        if (!floating && overlayView == null && !inputIsTiny) return;
+        if (overlayView != null) removeOverlay();
+        floating = false;
+        if (rootView == null) return;
+        if (rootView.getParent() instanceof ViewGroup) {
+            try {
+                ((ViewGroup) rootView.getParent()).removeView(rootView);
+            } catch (Throwable ignore) {
+            }
+        }
+        if (inputIsTiny || rootView.getParent() == null) {
+            try {
+                setInputView(rootView);
+            } catch (Throwable ignore) {
+            }
+            inputIsTiny = false;
+        }
+    }
+
+    private void toggleFloating() {
+        boolean on = !Prefs.isFloat(this);
+        if (on && !canOverlay()) {
+            Toast.makeText(this, "Izinkan 'tampil di atas aplikasi' untuk keyboard melayang", Toast.LENGTH_LONG).show();
+            try {
+                Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:" + getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Throwable ignore) {
+            }
+            return;
+        }
+        Prefs.setFloat(this, on);
+        if (on) {
+            enterFloating();
+            Toast.makeText(this, "Keyboard melayang aktif — geser pegangan di atas keyboard", Toast.LENGTH_LONG).show();
+        } else {
+            exitFloating();
+            Toast.makeText(this, "Keyboard kembali normal", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // ---------- keyboard layout ----------
+
+    private void ensureUi() {
+        if (rootView != null) return;
+        rootView = new FrameLayout(this);
+
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(C_BG);
+        bg.setCornerRadius(dp(14));
+        content.setBackground(bg);
+        content.setPadding(dp(4), dp(4), dp(4), dp(6));
+
+        keyboardArea = new LinearLayout(this);
+        keyboardArea.setOrientation(LinearLayout.VERTICAL);
+
+        panelArea = new LinearLayout(this);
+        panelArea.setOrientation(LinearLayout.VERTICAL);
+        panelArea.setVisibility(View.GONE);
+
+        emojiArea = new LinearLayout(this);
+        emojiArea.setOrientation(LinearLayout.VERTICAL);
+        emojiArea.setVisibility(View.GONE);
+
+        content.addView(keyboardArea);
+        content.addView(panelArea);
+        content.addView(emojiArea);
+        rootView.addView(content, new FrameLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        popupLayer = new FrameLayout(this);
+        rootView.addView(popupLayer, new FrameLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+
+        buildKeyboard();
+    }
+
+    private void buildKeyboard() {
+        if (keyboardArea == null) return;
+        keyboardArea.removeAllViews();
+        letterButtons.clear();
+        letterChars.clear();
+        shiftBtn = null;
+        ctrlBtn = null;
+        hideAltPopup();
+
+        if (kbMode == M_LETTERS) {
+            LinearLayout r0 = newRow();
+            ctrlBtn = addKey(r0, new Key("Ctrl", T_CTRL, 0, 1.1f, 14));
+            addKey(r0, new Key("Terjemah", T_TRANS, 0, 1.4f, 12));
+            addKey(r0, new Key("📋", T_CLIP, 0, 0.72f, 15));
+            addKey(r0, new Key("💬", T_SNIPPET, 0, 0.72f, 15));
+            addKey(r0, new Key("←", T_ARROW, KeyEvent.KEYCODE_DPAD_LEFT, 0.68f, 18));
+            addKey(r0, new Key("↑", T_ARROW, KeyEvent.KEYCODE_DPAD_UP, 0.68f, 18));
+            addKey(r0, new Key("↓", T_ARROW, KeyEvent.KEYCODE_DPAD_DOWN, 0.68f, 18));
+            addKey(r0, new Key("→", T_ARROW, KeyEvent.KEYCODE_DPAD_RIGHT, 0.68f, 18));
+            Key setK = new Key("⚙", T_SETTINGS, 0, 0.72f, 16);
+            setK.longAct = LONG_FLOAT;
+            addKey(r0, setK);
+            keyboardArea.addView(r0);
+
+            String[] lay = layoutFor(kbLang);
+            addLetterRow(lay[1], 0f, 0);
+            addLetterRow(lay[2], 0.35f, 1);
+            addShiftRow(lay[3], 2);
+            addBottomRow("?123");
+        } else {
+            LinearLayout r0 = newRow();
+            addKey(r0, new Key("ABC", T_KB, 0, 1.3f, 13));
+            addKey(r0, new Key("←", T_ARROW, KeyEvent.KEYCODE_DPAD_LEFT, 0.8f, 18));
+            addKey(r0, new Key("↑", T_ARROW, KeyEvent.KEYCODE_DPAD_UP, 0.8f, 18));
+            addKey(r0, new Key("↓", T_ARROW, KeyEvent.KEYCODE_DPAD_DOWN, 0.8f, 18));
+            addKey(r0, new Key("→", T_ARROW, KeyEvent.KEYCODE_DPAD_RIGHT, 0.8f, 18));
+            Key setK = new Key("⚙", T_SETTINGS, 0, 0.9f, 16);
+            setK.longAct = LONG_FLOAT;
+            addKey(r0, setK);
+            keyboardArea.addView(r0);
+
+            if (symPage == 0) {
+                addSymRow("1234567890", false);
+                addSymRow("@#$%&*-+()", true);
+                addSymRow("\"':;!?/_=\\", false);
+            } else {
+                addSymRow("[]{}<>~^|`", false);
+                addSymRow("€£¥₺₹₽©®™°", true);
+                addSymRow("±×÷≠≈∞…•µ§", false);
+            }
+            addBottomRow(symPage == 0 ? "=<" : "123");
+        }
+        refreshMods();
+    }
+
+    private void addLetterRow(String letters, float side, int rowIdx) {
+        LinearLayout row = newRow();
+        if (side > 0f) row.addView(spacer(side));
+        int ts = letters.length() > 10 ? 16 : 19;
+        List<String> cps = splitCps(letters);
+        for (int i = 0; i < cps.size(); i++) {
+            char c = cps.get(i).charAt(0);
+            Key k = new Key(cps.get(i), T_CHAR, c, 1f, ts);
+            k.alts = altsForLetter(c, rowIdx, i);
+            Button b = addKey(row, k);
+            letterButtons.add(b);
+            letterChars.add(c);
+        }
+        if (side > 0f) row.addView(spacer(side));
+        keyboardArea.addView(row);
+    }
+
+    private void addShiftRow(String letters, int rowIdx) {
+        LinearLayout row = newRow();
+        shiftBtn = addKey(row, new Key("⇧", T_SHIFT, 0, 1.3f, 20));
+        int ts = letters.length() > 10 ? 16 : 19;
+        List<String> cps = splitCps(letters);
+        for (int i = 0; i < cps.size(); i++) {
+            char c = cps.get(i).charAt(0);
+            Key k = new Key(cps.get(i), T_CHAR, c, 1f, ts);
+            k.alts = altsForLetter(c, rowIdx, i);
+            Button b = addKey(row, k);
+            letterButtons.add(b);
+            letterChars.add(c);
+        }
+        addDelKey(row);
+        keyboardArea.addView(row);
+    }
+
+    private void addSymRow(String chars, boolean withDel) {
+        LinearLayout row = newRow();
+        List<String> cps = splitCps(chars);
+        for (int i = 0; i < cps.size(); i++) {
+            String s = cps.get(i);
+            char c = s.charAt(0);
+            Key k = new Key(s, T_CHAR, c, 1f, 17);
+            k.alts = symAltsOf(c);
+            addKey(row, k);
+        }
+        if (withDel) addDelKey(row);
+        keyboardArea.addView(row);
+    }
+
+    private void addDelKey(LinearLayout row) {
+        Key k = new Key("⌫", T_DEL, 0, 1.3f, 19);
+        Button b = addKey(row, k);
+        attachRepeat(b, k);
+    }
+
+    private void addBottomRow(String modeLabel) {
+        LinearLayout row = newRow();
+        addKey(row, new Key(modeLabel, T_MODE, 0, 1.15f, 13));
+        Key ck = new Key(",", T_CHAR, ',', 0.65f, 17);
+        ck.alts = "';";
+        addKey(row, ck);
+        addKey(row, new Key("😀", T_EMOJI, 0, 0.8f, 15));
+        addKey(row, new Key("Spasi", T_SPACE, 0, 3.3f, 13));
+        Key pk = new Key(".", T_CHAR, '.', 0.65f, 17);
+        pk.alts = "?!";
+        addKey(row, pk);
+        addKey(row, new Key("⏎", T_ENTER, 0, 1.25f, 19));
+        keyboardArea.addView(row);
+    }
+
+    private static String[] layoutFor(String code) {
+        for (String[] lay : KB_LAYOUTS) {
+            if (lay[0].equals(code)) return lay;
+        }
+        return KB_LAYOUTS[0];
+    }
+
+    private static String accentsOf(char c) {
+        for (String[] a : ACCENTS) {
+            if (a[0].charAt(0) == c) return a[1];
+        }
+        return null;
+    }
+
+    private static String symAltsOf(char c) {
+        for (String[] a : SYM_ALTS) {
+            if (a[0].charAt(0) == c) return a[1];
+        }
+        return null;
+    }
+
+    private static String altsForLetter(char c, int row, int pos) {
+        StringBuilder sb = new StringBuilder();
+        if (row == 0 && pos < DIGITS.length()) sb.append(DIGITS.charAt(pos));
+        String acc = accentsOf(c);
+        if (acc != null) sb.append(acc);
+        if (sb.length() == 0) {
+            String sym = (row == 1) ? SYM_ROW2 : SYM_ROW3;
+            if (pos < sym.length()) sb.append(sym.charAt(pos));
+        }
+        return sb.length() > 0 ? sb.toString() : null;
+    }
+
+    private LinearLayout newRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        return row;
+    }
+
+    private View spacer(float weight) {
+        View v = new View(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), weight);
+        lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+        v.setLayoutParams(lp);
+        return v;
+    }
+
+    private int scaled(int ts) {
+        float f = FONT_SCALES[Math.max(0, Math.min(fontSize, FONT_SCALES.length - 1))];
+        return Math.max(9, Math.round(ts * f));
+    }
+
+    private Button makeBtn(String label, float weight, int textSize, Drawable bg, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, scaled(textSize));
+        b.setTextColor(C_TEXT);
+        b.setIncludeFontPadding(false);
+        b.setPadding(0, 0, 0, 0);
+        b.setMinimumWidth(0);
+        b.setMinimumHeight(0);
+        b.setGravity(Gravity.CENTER);
+        b.setFocusable(false);
+        b.setBackground(bg);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), weight);
+        lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+        b.setLayoutParams(lp);
+        if (l != null) b.setOnClickListener(l);
+        return b;
+    }
+
+    private Button addKey(LinearLayout row, final Key key) {
+        final Button b = makeBtn(key.label, key.weight, key.textSize,
+                key.special ? bgSpecial() : bgKey(), new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                        hideAltPopup();
+                        onKey(key);
+                    }
+                });
+        if (key.alts != null && key.alts.length() > 0) {
+            b.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    showAltPopup(b, key.alts);
+                    return true;
+                }
+            });
+        } else if (key.longAct == LONG_FLOAT) {
+            b.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    toggleFloating();
+                    return true;
+                }
+            });
+        }
+        row.addView(b);
+        return b;
+    }
+
+    private void attachRepeat(final Button b, final Key key) {
+        final Runnable rep = new Runnable() {
+            @Override
+            public void run() {
+                onKey(key);
+                ui.postDelayed(this, 70);
+            }
+        };
+        b.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        v.setPressed(true);
+                        v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                        hideAltPopup();
+                        onKey(key);
+                        ui.postDelayed(rep, 420);
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        v.setPressed(false);
+                        ui.removeCallbacks(rep);
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+        });
+    }
+
+    private Drawable bgKey() {
+        return stateBg(C_KEY, C_KEY_PRESSED);
+    }
+
+    private Drawable bgSpecial() {
+        return stateBg(C_SPECIAL, C_SPECIAL_PRESSED);
+    }
+
+    private Drawable bgAccent() {
+        return stateBg(C_ACCENT, C_ACCENT_PRESSED);
+    }
+
+    private Drawable stateBg(int normal, int pressed) {
+        StateListDrawable sd = new StateListDrawable();
+        sd.addState(new int[]{android.R.attr.state_pressed}, roundBg(pressed));
+        sd.addState(new int[]{}, roundBg(normal));
+        return sd;
+    }
+
+    private GradientDrawable roundBg(int color) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(color);
+        g.setCornerRadius(dp(8));
+        return g;
+    }
+
+    private Button smallBtn(String label) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        b.setTextColor(C_TEXT);
+        b.setIncludeFontPadding(false);
+        b.setPadding(dp(10), 0, dp(10), 0);
+        b.setMinimumWidth(0);
+        b.setMinimumHeight(0);
+        b.setBackground(bgSpecial());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(38));
+        lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private Locale caseLocale() {
+        if ("tr".equals(kbLang)) return new Locale("tr", "TR");
+        return Locale.ROOT;
+    }
+
+    private String upperOf(String s) {
+        return s.toUpperCase(caseLocale());
+    }
+
+    private void refreshMods() {
+        boolean up = shift || capsLock;
+        if (ctrlBtn != null) {
+            ctrlBtn.setBackground(ctrl ? bgAccent() : bgSpecial());
+        }
+        if (shiftBtn != null) {
+            shiftBtn.setBackground(up ? bgAccent() : bgSpecial());
+            shiftBtn.setText(capsLock ? "⇪" : "⇧");
+        }
+        for (int i = 0; i < letterButtons.size(); i++) {
+            String s = String.valueOf(letterChars.get(i));
+            letterButtons.get(i).setText(up ? upperOf(s) : s);
+        }
+    }
+
+    // ---------- long press alt popup ----------
+
+    private void showAltPopup(Button anchor, String alts) {
+        hideAltPopup();
+        if (popupLayer == null) return;
+        final LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF3A3A46);
+        bg.setCornerRadius(dp(10));
+        bg.setStroke(dp(1), 0xFF5C5C6C);
+        card.setBackground(bg);
+        card.setPadding(dp(4), dp(2), dp(4), dp(2));
+
+        List<String> cps = splitCps(alts);
+        int max = Math.min(cps.size(), 6);
+        for (int i = 0; i < max; i++) {
+            final String alt = cps.get(i);
+            Button b = new Button(this);
+            b.setText(alt);
+            b.setAllCaps(false);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, scaled(18));
+            b.setTextColor(C_TEXT);
+            b.setIncludeFontPadding(false);
+            b.setPadding(0, 0, 0, 0);
+            b.setMinimumWidth(0);
+            b.setMinimumHeight(0);
+            b.setBackground(bgKey());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
+            lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+            b.setLayoutParams(lp);
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    InputConnection ic = getCurrentInputConnection();
+                    if (ic != null) ic.commitText(alt, 1);
+                    hideAltPopup();
+                }
+            });
+            card.addView(b);
+        }
+
+        card.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+        int cw = card.getMeasuredWidth();
+        int ch = card.getMeasuredHeight();
+
+        int[] a = new int[2];
+        int[] r = new int[2];
+        anchor.getLocationInWindow(a);
+        rootView.getLocationInWindow(r);
+        int ax = a[0] - r[0];
+        int ay = a[1] - r[1];
+
+        int x = ax + anchor.getWidth() / 2 - cw / 2;
+        int y = ay - ch - dp(4);
+        if (y < 0) y = ay + anchor.getHeight() + dp(4);
+        int maxX = Math.max(0, rootView.getWidth() - cw);
+        if (x < 0) x = 0;
+        if (x > maxX) x = maxX;
+
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.leftMargin = x;
+        lp.topMargin = y;
+        popupLayer.addView(card, lp);
+    }
+
+    private void hideAltPopup() {
+        if (popupLayer != null) popupLayer.removeAllViews();
+    }
+
+    // ---------- key handling ----------
+
+    private void onKey(Key k) {
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+
+        if (k.type != T_SHIFT) lastShiftTap = 0;
+
+        if (k.type == T_CTRL) {
+            ctrl = !ctrl;
+            refreshMods();
+            return;
+        }
+        if (k.type == T_SHIFT) {
+            long now = SystemClock.uptimeMillis();
+            if (capsLock) {
+                capsLock = false;
+                shift = false;
+            } else if (now - lastShiftTap < 450L) {
+                capsLock = true;
+                shift = false;
+            } else {
+                shift = !shift;
+            }
+            lastShiftTap = now;
+            refreshMods();
+            return;
+        }
+        if (k.type == T_MODE) {
+            if (kbMode == M_LETTERS) {
+                kbMode = M_SYMBOLS;
+                symPage = 0;
+            } else {
+                symPage = (symPage == 0) ? 1 : 0;
+            }
+            buildKeyboard();
+            return;
+        }
+        if (k.type == T_KB) {
+            kbMode = M_LETTERS;
+            buildKeyboard();
+            return;
+        }
+        if (k.type == T_TRANS) {
+            openTranslate(ic);
+            return;
+        }
+        if (k.type == T_SETTINGS) {
+            startSettings();
+            return;
+        }
+        if (k.type == T_CLIP) {
+            openClipPanel();
+            return;
+        }
+        if (k.type == T_SNIPPET) {
+            openSnippetPanel();
+            return;
+        }
+        if (k.type == T_EMOJI) {
+            openEmoji();
+            return;
+        }
+
+        switch (k.type) {
+            case T_CHAR: {
+                char c = (char) k.code;
+                if (ctrl && Character.isLetter(c)) {
+                    int kc = KeyEvent.KEYCODE_A + (Character.toLowerCase(c) - 'a');
+                    sendKey(ic, kc, KeyEvent.META_CTRL_ON);
+                    ctrl = false;
+                } else {
+                    String s = String.valueOf(c);
+                    if ((shift || capsLock) && Character.isLetter(c)) {
+                        s = upperOf(s);
+                    }
+                    ic.commitText(s, 1);
+                    shift = false;
+                    if (ctrl) ctrl = false;
+                }
+                refreshMods();
+                break;
+            }
+            case T_DEL:
+                if (ctrl) {
+                    deleteWord(ic);
+                    ctrl = false;
+                    refreshMods();
+                } else {
+                    sendKey(ic, KeyEvent.KEYCODE_DEL, 0);
+                }
+                break;
+            case T_ENTER:
+                if (!tryQuickReply(ic, false)) handleEnter(ic);
+                break;
+            case T_SPACE: {
+                long now = SystemClock.uptimeMillis();
+                if (now - lastSpaceTap < 320) {
+                    CharSequence b4 = ic.getTextBeforeCursor(1, 0);
+                    if (b4 != null && b4.length() == 1 && b4.charAt(0) == ' ') {
+                        ic.deleteSurroundingText(1, 0);
+                        ic.commitText(". ", 1);
+                        lastSpaceTap = 0;
+                        break;
+                    }
+                }
+                lastSpaceTap = now;
+                if (tryQuickReply(ic, true)) {
+                    lastSpaceTap = 0;
+                } else {
+                    ic.commitText(" ", 1);
+                }
+                break;
+            }
+            case T_ARROW: {
+                int meta = 0;
+                if (shift) meta |= KeyEvent.META_SHIFT_ON;
+                if (ctrl) meta |= KeyEvent.META_CTRL_ON;
+                sendKey(ic, k.code, meta);
+                break;
+            }
+            default:
+                break;
+        }
+    }
+
+    private void startSettings() {
+        Intent i = new Intent(this, SettingsActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(i);
+    }
+
+    private void sendKey(InputConnection ic, int keyCode, int meta) {
+        long now = SystemClock.uptimeMillis();
+        ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, meta));
+        ic.sendKeyEvent(new KeyEvent(now, now, KeyEvent.ACTION_UP, keyCode, 0, meta));
+    }
+
+    private void handleEnter(InputConnection ic) {
+        EditorInfo ei = getCurrentInputEditorInfo();
+        if (ei != null) {
+            boolean multiline = (ei.inputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0;
+            int action = ei.imeOptions & EditorInfo.IME_MASK_ACTION;
+            if (!multiline && action != EditorInfo.IME_ACTION_NONE
+                    && action != EditorInfo.IME_ACTION_UNSPECIFIED) {
+                ic.performEditorAction(action);
+                return;
+            }
+        }
+        sendKey(ic, KeyEvent.KEYCODE_ENTER, 0);
+    }
+
+    private void deleteWord(InputConnection ic) {
+        CharSequence before = ic.getTextBeforeCursor(200, 0);
+        if (before == null || before.length() == 0) {
+            sendKey(ic, KeyEvent.KEYCODE_DEL, 0);
+            return;
+        }
+        String s = before.toString();
+        int end = s.length();
+        while (end > 0 && Character.isWhitespace(s.charAt(end - 1))) end--;
+        while (end > 0 && isWordChar(s.charAt(end - 1))) end--;
+        int n = s.length() - end;
+        if (n <= 0) n = 1;
+        ic.deleteSurroundingText(n, 0);
+    }
+
+    private static boolean isWordChar(char c) {
+        return Character.isLetterOrDigit(c) || c == '\'' || c == '’' || c == '-' || c == '_';
+    }
+
+    /** Balas cepat: kata kunci yang baru diketik diganti teks siap pakai. */
+    private boolean tryQuickReply(InputConnection ic, boolean addSpace) {
+        List<String[]> list = Prefs.snippets(this);
+        if (list.isEmpty()) return false;
+        CharSequence before = ic.getTextBeforeCursor(120, 0);
+        if (before == null) return false;
+        String s = before.toString();
+        if (s.length() == 0) return false;
+        if (Character.isWhitespace(s.charAt(s.length() - 1))) return false;
+        String lower = s.toLowerCase();
+        for (String[] sn : list) {
+            String kw = sn[0].toLowerCase();
+            if (kw.length() == 0) continue;
+            if (lower.endsWith(kw)) {
+                int st = s.length() - kw.length();
+                if (st == 0 || !isWordChar(s.charAt(st - 1)) || !isWordChar(kw.charAt(0))) {
+                    ic.deleteSurroundingText(kw.length(), 0);
+                    ic.commitText(sn[1], 1);
+                    if (addSpace && !sn[1].endsWith(" ") && !sn[1].endsWith("\n")) {
+                        ic.commitText(" ", 1);
+                    }
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // ---------- panels ----------
+
+    private void openPanel() {
+        hideAltPopup();
+        closeEmoji();
+        keyboardArea.setVisibility(View.GONE);
+        panelArea.setVisibility(View.VISIBLE);
+    }
+
+    private void closePanel() {
+        translateSeq++;
+        if (panelArea == null) return;
+        panelArea.removeAllViews();
+        panelArea.setVisibility(View.GONE);
+        keyboardArea.setVisibility(View.VISIBLE);
+    }
+
+    private void closeEmoji() {
+        if (emojiArea == null) return;
+        emojiArea.setVisibility(View.GONE);
+        if (panelArea == null || panelArea.getVisibility() != View.VISIBLE) {
+            keyboardArea.setVisibility(View.VISIBLE);
+        }
+    }
+
+    // ---------- translate panel ----------
+
+    private void openTranslate(InputConnection ic) {
+        String word = null;
+        boolean fromSelection = false;
+        int len = 0;
+
+        CharSequence sel = ic.getSelectedText(0);
+        if (sel != null && sel.toString().trim().length() > 0) {
+            word = sel.toString().trim();
+            fromSelection = true;
+            len = sel.length();
+        } else {
+            CharSequence before = ic.getTextBeforeCursor(120, 0);
+            if (before != null) {
+                String s = before.toString();
+                int end = s.length();
+                while (end > 0 && Character.isWhitespace(s.charAt(end - 1))) end--;
+                int start = end;
+                while (start > 0 && isWordChar(s.charAt(start - 1))) start--;
+                if (end > start) {
+                    word = s.substring(start, end);
+                    len = s.length() - start;
+                }
+            }
+        }
+
+        twWord = word;
+        twLen = len;
+        twSelected = fromSelection;
+        twResult = null;
+        buildTranslatePanel();
+
+        if (word == null) {
+            tvWord.setText("Belum ada kata");
+            tvDirection.setText("");
+            tvResult.setText("Ketik satu kata dulu di kolom teks, lalu tekan Terjemah.");
+            setResultButtons(false);
+        } else {
+            tvWord.setText(word);
+            tvDirection.setText(dirLabel(Prefs.source(this), Prefs.target(this)));
+            tvResult.setText("Menerjemahkan…");
+            setResultButtons(false);
+            translateAsync(word);
+        }
+    }
+
+    private void buildTranslatePanel() {
+        panelArea.removeAllViews();
+        openPanel();
+
+        int p = dp(14);
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(p, dp(4), p, 0);
+
+        tvWord = new TextView(this);
+        tvWord.setTextColor(C_TEXT_DIM);
+        tvWord.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        tvWord.setSingleLine(true);
+        head.addView(tvWord, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        tvDirection = new TextView(this);
+        tvDirection.setTextColor(C_ACCENT);
+        tvDirection.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        head.addView(tvDirection);
+
+        tvResult = new TextView(this);
+        tvResult.setTextColor(C_TEXT);
+        tvResult.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        tvResult.setPadding(p, dp(6), p, dp(12));
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setPadding(p, 0, p, dp(6));
+
+        btnReplace = panelBtn("Ganti");
+        btnInsert = panelBtn("Sisipkan");
+        btnCopy = panelBtn("Salin");
+        Button btnClose = panelBtn("Tutup");
+        row.addView(btnReplace);
+        row.addView(btnInsert);
+        row.addView(btnCopy);
+        row.addView(btnClose);
+
+        btnReplace.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                replaceWord();
+            }
+        });
+        btnInsert.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                InputConnection ic = getCurrentInputConnection();
+                if (ic != null && twResult != null) {
+                    ic.commitText(twResult, 1);
+                    closePanel();
+                }
+            }
+        });
+        btnCopy.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                copyResult();
+            }
+        });
+        btnClose.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                closePanel();
+            }
+        });
+
+        panelArea.addView(head);
+        panelArea.addView(tvResult);
+        panelArea.addView(row);
+    }
+
+    private Button panelBtn(String label) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        b.setTextColor(C_TEXT);
+        b.setIncludeFontPadding(false);
+        b.setPadding(0, 0, 0, 0);
+        b.setMinimumWidth(0);
+        b.setMinimumHeight(0);
+        b.setBackground(bgSpecial());
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(42), 1f);
+        lp.setMargins(dp(2), dp(2), dp(2), dp(2));
+        b.setLayoutParams(lp);
+        return b;
+    }
+
+    private void setResultButtons(boolean enabled) {
+        if (btnReplace == null) return;
+        btnReplace.setEnabled(enabled);
+        btnInsert.setEnabled(enabled);
+        btnCopy.setEnabled(enabled);
+        btnReplace.setAlpha(enabled ? 1f : 0.45f);
+        btnInsert.setAlpha(enabled ? 1f : 0.45f);
+        btnCopy.setAlpha(enabled ? 1f : 0.45f);
+    }
+
+    private void replaceWord() {
+        if (twResult == null) return;
+        InputConnection ic = getCurrentInputConnection();
+        if (ic == null) return;
+        if (twSelected) {
+            ic.commitText(twResult, 1);
+        } else {
+            ic.deleteSurroundingText(twLen, 0);
+            ic.commitText(twResult, 1);
+        }
+        closePanel();
+    }
+
+    private void copyResult() {
+        if (twResult == null) return;
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) {
+            cm.setPrimaryClip(ClipData.newPlainText("terjemahan", twResult));
+            Prefs.addClip(this, twResult);
+            Toast.makeText(this, "Terjemahan disalin", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void translateAsync(final String word) {
+        final String source = Prefs.source(this);
+        final String target = Prefs.target(this);
+        final int seq = ++translateSeq;
+
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                TranslateEngine.Result res = null;
+                String err = null;
+                try {
+                    res = TranslateEngine.translate(word, source, target);
+                } catch (Exception e) {
+                    err = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+                }
+                final TranslateEngine.Result fRes = res;
+                final String fErr = err;
+                ui.post(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (seq != translateSeq) return;
+                        if (fRes != null) {
+                            twResult = fRes.text;
+                            tvResult.setText(fRes.text);
+                            String srcLabel = source.equals("auto")
+                                    ? (fRes.detected != null ? fRes.detected.toUpperCase() : "AUTO")
+                                    : source.toUpperCase();
+                            tvDirection.setText(srcLabel + " → " + fRes.target.toUpperCase());
+                            setResultButtons(true);
+                        } else {
+                            twResult = null;
+                            tvResult.setText("Gagal menerjemahkan: " + fErr);
+                            setResultButtons(false);
+                        }
+                    }
+                });
+            }
+        });
+        t.start();
+    }
+
+    private static String dirLabel(String src, String tgt) {
+        String s = (src == null || src.length() == 0 || src.equals("auto")) ? "AUTO" : src.toUpperCase();
+        return s + " → " + tgt.toUpperCase();
+    }
+
+    // ---------- clipboard panel ----------
+
+    private void captureClipboard() {
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip()) {
+                ClipData cd = cm.getPrimaryClip();
+                if (cd != null && cd.getItemCount() > 0) {
+                    CharSequence cs = cd.getItemAt(0).coerceToText(this);
+                    if (cs != null) Prefs.addClip(this, cs.toString());
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+    }
+
+    private void openClipPanel() {
+        captureClipboard();
+        buildClipPanel();
+    }
+
+    private static String preview(String s, int max) {
+        String v = s.replace("\n", " ").replace("\r", " ").replace("\t", " ").trim();
+        while (v.contains("  ")) v = v.replace("  ", " ");
+        if (v.length() > max) v = v.substring(0, max) + "…";
+        return v;
+    }
+
+    private void buildClipPanel() {
+        panelArea.removeAllViews();
+        openPanel();
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(10), dp(4), dp(6), dp(2));
+
+        TextView title = new TextView(this);
+        title.setText("📋 Papan klip");
+        title.setTextColor(C_TEXT);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        head.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button clr = smallBtn("Bersihkan");
+        clr.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Prefs.clearClips(RinganIme.this);
+                buildClipPanel();
+            }
+        });
+        head.addView(clr);
+
+        Button close = smallBtn("Tutup");
+        close.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                closePanel();
+            }
+        });
+        head.addView(close);
+        panelArea.addView(head);
+
+        List<String> clips = Prefs.clips(this);
+        if (clips.isEmpty()) {
+            TextView tv = new TextView(this);
+            tv.setText("Belum ada riwayat. Salin teks dulu (Ctrl+C atau tombol Salin), lalu buka lagi.");
+            tv.setTextColor(C_TEXT_DIM);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            tv.setPadding(dp(12), dp(8), dp(12), dp(12));
+            panelArea.addView(tv);
+            return;
+        }
+
+        int max = Math.min(clips.size(), 12);
+        for (int i = 0; i < max; i++) {
+            final String s = clips.get(i);
+            Button b = new Button(this);
+            b.setAllCaps(false);
+            b.setText(preview(s, 80));
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            b.setTextColor(C_TEXT);
+            b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            b.setPadding(dp(12), 0, dp(12), 0);
+            b.setIncludeFontPadding(false);
+            b.setSingleLine(true);
+            b.setEllipsize(TextUtils.TruncateAt.END);
+            b.setBackground(bgKey());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+            lp.setMargins(dp(6), dp(2), dp(6), dp(2));
+            b.setLayoutParams(lp);
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    InputConnection ic = getCurrentInputConnection();
+                    if (ic != null) ic.commitText(s, 1);
+                    closePanel();
+                }
+            });
+            b.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    Prefs.removeClip(RinganIme.this, s);
+                    Toast.makeText(RinganIme.this, "Dihapus dari riwayat", Toast.LENGTH_SHORT).show();
+                    buildClipPanel();
+                    return true;
+                }
+            });
+            panelArea.addView(b);
+        }
+
+        TextView hint = new TextView(this);
+        hint.setText("Ketuk = tempel · tekan lama = hapus");
+        hint.setTextColor(C_TEXT_DIM);
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        hint.setPadding(dp(12), dp(4), dp(12), dp(6));
+        panelArea.addView(hint);
+    }
+
+    // ---------- quick reply panel ----------
+
+    private void openSnippetPanel() {
+        buildSnippetPanel();
+    }
+
+    private void buildSnippetPanel() {
+        panelArea.removeAllViews();
+        openPanel();
+
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(10), dp(4), dp(6), dp(2));
+
+        TextView title = new TextView(this);
+        title.setText("💬 Balas cepat");
+        title.setTextColor(C_TEXT);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        head.addView(title, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button close = smallBtn("Tutup");
+        close.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                closePanel();
+            }
+        });
+        head.addView(close);
+        panelArea.addView(head);
+
+        final List<String[]> list = Prefs.snippets(this);
+        if (list.isEmpty()) {
+            TextView tv = new TextView(this);
+            tv.setText("Belum ada balas cepat. Tambah di Pengaturan (⚙) → Balas cepat: isi kata kunci dan teks, lalu Simpan. "
+                    + "Setelah itu ketik kata kuncinya dan tekan spasi — teks langsung terpasang.");
+            tv.setTextColor(C_TEXT_DIM);
+            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            tv.setPadding(dp(12), dp(8), dp(12), dp(12));
+            panelArea.addView(tv);
+            return;
+        }
+
+        int max = Math.min(list.size(), 12);
+        for (int i = 0; i < max; i++) {
+            final String[] sn = list.get(i);
+            Button b = new Button(this);
+            b.setAllCaps(false);
+            b.setText(sn[0] + "  →  " + preview(sn[1], 60));
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            b.setTextColor(C_TEXT);
+            b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            b.setPadding(dp(12), 0, dp(12), 0);
+            b.setIncludeFontPadding(false);
+            b.setSingleLine(true);
+            b.setEllipsize(TextUtils.TruncateAt.END);
+            b.setBackground(bgKey());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(44));
+            lp.setMargins(dp(6), dp(2), dp(6), dp(2));
+            b.setLayoutParams(lp);
+            b.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    InputConnection ic = getCurrentInputConnection();
+                    if (ic != null) ic.commitText(sn[1], 1);
+                    closePanel();
+                }
+            });
+            b.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    List<String[]> cur = Prefs.snippets(RinganIme.this);
+                    for (int j = cur.size() - 1; j >= 0; j--) {
+                        if (cur.get(j)[0].equalsIgnoreCase(sn[0])) cur.remove(j);
+                    }
+                    Prefs.saveSnippets(RinganIme.this, cur);
+                    Toast.makeText(RinganIme.this, "Balas cepat dihapus", Toast.LENGTH_SHORT).show();
+                    buildSnippetPanel();
+                    return true;
+                }
+            });
+            panelArea.addView(b);
+        }
+
+        TextView hint = new TextView(this);
+        hint.setText("Ketuk = sisipkan teks · tekan lama = hapus · atau ketik kata kunci lalu spasi");
+        hint.setTextColor(C_TEXT_DIM);
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        hint.setPadding(dp(12), dp(4), dp(12), dp(6));
+        panelArea.addView(hint);
+    }
+
+    // ---------- emoji ----------
+
+    private void openEmoji() {
+        hideAltPopup();
+        panelArea.removeAllViews();
+        panelArea.setVisibility(View.GONE);
+        keyboardArea.setVisibility(View.GONE);
+        emojiArea.setVisibility(View.VISIBLE);
+        buildEmoji();
+    }
+
+    private void buildEmoji() {
+        if (emojiArea == null) return;
+        emojiArea.removeAllViews();
+
+        LinearLayout tabs = newRow();
+        for (int i = 0; i < EMOJI_CATS.length; i++) {
+            final int idx = i;
+            String label = new String(Character.toChars(EMOJI_CATS[i].codePointAt(0)));
+            Button b = makeBtn(label, 1f, 16, idx == emojiCat ? bgAccent() : bgSpecial(),
+                    new View.OnClickListener() {
+                        @Override
+                        public void onClick(View v) {
+                            emojiCat = idx;
+                            buildEmoji();
+                        }
+                    });
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) b.getLayoutParams();
+            lp.height = dp(36);
+            b.setLayoutParams(lp);
+            tabs.addView(b);
+        }
+        emojiArea.addView(tabs);
+
+        List<String> cps = splitCps(EMOJI_CATS[emojiCat]);
+        int max = Math.min(cps.size(), 40);
+        LinearLayout row = null;
+        for (int i = 0; i < max; i++) {
+            if (i % 8 == 0) {
+                row = newRow();
+                emojiArea.addView(row);
+            }
+            final String em = cps.get(i);
+            Button b = makeBtn(em, 1f, 21, bgKey(), new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    InputConnection ic = getCurrentInputConnection();
+                    if (ic != null) ic.commitText(em, 1);
+                }
+            });
+            row.addView(b);
+        }
+
+        LinearLayout br = newRow();
+        br.addView(makeBtn("ABC", 1.3f, 13, bgSpecial(), new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                closeEmoji();
+            }
+        }));
+        Key del = new Key("⌫", T_DEL, 0, 1.2f, 19);
+        Button db = addKey(br, del);
+        attachRepeat(db, del);
+        addKey(br, new Key("Spasi", T_SPACE, 0, 3.6f, 13));
+        addKey(br, new Key("⏎", T_ENTER, 0, 1.3f, 19));
+        emojiArea.addView(br);
+    }
+
+    // ---------- helpers ----------
+
+    private static List<String> splitCps(String s) {
+        List<String> out = new ArrayList<String>();
+        int i = 0;
+        while (i < s.length()) {
+            int cp = s.codePointAt(i);
+            out.add(new String(Character.toChars(cp)));
+            i += Character.charCount(cp);
+        }
+        return out;
+    }
+
+    private int dp(float v) {
+        return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v,
+                getResources().getDisplayMetrics()));
+    }
+}

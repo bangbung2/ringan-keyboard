@@ -1,0 +1,153 @@
+package com.ringan.keyboard;
+
+import org.json.JSONArray;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+
+/**
+ * Mesin terjemah ringan (tanpa API key).
+ * - source = "auto" -> Google mendeteksi bahasa sumber; kalau ternyata sama dengan
+ *   bahasa tujuan (atau hasil sama dengan aslinya), otomatis coba bahasa pasangannya.
+ * - source = kode bahasa (mis. "en") -> arah terjemahan ditetapkan dari awal: source -> target.
+ */
+public final class TranslateEngine {
+
+    private static final String UA = "Mozilla/5.0 (Linux; Android 13) RinganKeyboard/1.0";
+
+    public static final class Result {
+        public final String text;
+        public final String target;
+        public final String detected;
+
+        Result(String text, String target, String detected) {
+            this.text = text;
+            this.target = target;
+            this.detected = detected;
+        }
+    }
+
+    public static Result translate(String text, String source, String target) throws Exception {
+        boolean auto = source == null || source.length() == 0 || source.equals("auto");
+        String sl = auto ? "auto" : source;
+
+        Result r = viaPublic(text, sl, target);
+
+        if (auto) {
+            boolean sourceIsTarget = r.detected != null && r.detected.equalsIgnoreCase(target);
+            boolean unchanged = r.text != null && r.text.trim().equalsIgnoreCase(text.trim());
+            if (sourceIsTarget || unchanged) {
+                String partner = target.equals("id") ? "en" : "id";
+                Result r2 = viaPublic(text, "auto", partner);
+                if (r2.text != null && !r2.text.trim().equalsIgnoreCase(text.trim())) {
+                    return r2;
+                }
+            }
+        }
+        return r;
+    }
+
+    private static Result viaPublic(String text, String source, String target) throws Exception {
+        Exception last = null;
+        try {
+            return viaSingle(text, source, target);
+        } catch (Exception e) {
+            last = e;
+        }
+        try {
+            return viaClients5(text, source, target);
+        } catch (Exception e) {
+            last = e;
+        }
+        throw last;
+    }
+
+    private static Result viaSingle(String text, String source, String target) throws Exception {
+        String url = "https://translate.googleapis.com/translate_a/single?client=dict-chrome-ex&sl="
+                + URLEncoder.encode(source, "UTF-8")
+                + "&tl=" + URLEncoder.encode(target, "UTF-8")
+                + "&dt=t&q=" + URLEncoder.encode(text, "UTF-8");
+        HttpURLConnection c = open(url);
+        try {
+            int code = c.getResponseCode();
+            if (code != 200) {
+                throw new IOException("HTTP " + code);
+            }
+            String body = readAll(c.getInputStream());
+            JSONArray arr = new JSONArray(body);
+            JSONArray segs = arr.getJSONArray(0);
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < segs.length(); i++) {
+                Object o = segs.opt(i);
+                if (o instanceof JSONArray) {
+                    JSONArray seg = (JSONArray) o;
+                    if (!seg.isNull(0)) {
+                        sb.append(seg.optString(0, ""));
+                    }
+                }
+            }
+            String detected = (arr.length() > 2 && !arr.isNull(2)) ? arr.getString(2) : null;
+            return new Result(unescape(sb.toString()), target, detected);
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    private static Result viaClients5(String text, String source, String target) throws Exception {
+        String url = "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl="
+                + URLEncoder.encode(source, "UTF-8")
+                + "&tl=" + URLEncoder.encode(target, "UTF-8")
+                + "&q=" + URLEncoder.encode(text, "UTF-8");
+        HttpURLConnection c = open(url);
+        try {
+            int code = c.getResponseCode();
+            if (code != 200) {
+                throw new IOException("HTTP " + code);
+            }
+            String body = readAll(c.getInputStream());
+            JSONArray arr = new JSONArray(body);
+            JSONArray first = arr.getJSONArray(0);
+            String tr = first.optString(0, "");
+            String detected = (first.length() > 1 && !first.isNull(1)) ? first.optString(1, null) : null;
+            return new Result(unescape(tr), target, detected);
+        } finally {
+            c.disconnect();
+        }
+    }
+
+    private static HttpURLConnection open(String url) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(8000);
+        c.setRequestProperty("User-Agent", UA);
+        return c;
+    }
+
+    private static String readAll(InputStream in) throws IOException {
+        if (in == null) return "";
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] buf = new byte[4096];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            bos.write(buf, 0, n);
+        }
+        in.close();
+        return bos.toString("UTF-8");
+    }
+
+    private static String unescape(String s) {
+        return s.replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&apos;", "'")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&amp;", "&");
+    }
+
+    private TranslateEngine() {
+    }
+}

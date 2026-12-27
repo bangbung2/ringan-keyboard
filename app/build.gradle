@@ -1,0 +1,42 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.ringan.keyboard'
+    compileSdk 33
+
+    defaultConfig {
+        applicationId "com.ringan.keyboard"
+        minSdk 21
+        targetSdk 33
+        versionCode 4
+        versionName "1.3"
+    }
+
+    def ksFile = rootProject.file("ringan-release.jks")
+
+    signingConfigs {
+        release {
+            if (ksFile.exists()) {
+                storeFile ksFile
+                storePassword System.getenv("RINGAN_STORE_PASS") ?: "ringan123"
+                keyAlias "ringan"
+                keyPassword System.getenv("RINGAN_KEY_PASS") ?: "ringan123"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Pakai keystore lokal bila ada; kalau tidak, tanda tangan debug agar repo publik tetap bisa dibuild.
+            signingConfig ksFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}

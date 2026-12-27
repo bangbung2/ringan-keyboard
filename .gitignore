@@ -1,0 +1,9 @@
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+# keystore & sandbox hasil build
+ringan-release.jks
+temp/

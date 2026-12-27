@@ -1,0 +1,100 @@
+# Ringan Keyboard
+
+Keyboard Android super ringan (APK ± 41 KB) — Java murni, tanpa AndroidX, tanpa Kotlin, tanpa library pihak ketiga.
+Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan klip**, **balas cepat**, **emoji**, dan **keyboard melayang (floating)**.
+
+- Package: `com.ringan.keyboard` · minSdk 21 (Android 5.0) · targetSdk 33 (Android 13)
+- Izin: `INTERNET` (terjemahan), `SYSTEM_ALERT_WINDOW` (hanya untuk mode keyboard melayang; bisa dimatikan)
+- APK rilis: **`RinganKeyboard-v1.3.apk`** (ditandatangani, siap sideload)
+
+## Cara pasang
+
+1. Salin APK ke HP, lalu buka file-nya. Izinkan "Install unknown apps" bila diminta.
+2. Buka aplikasi **Ringan Keyboard** → **1. Aktifkan Ringan Keyboard di Pengaturan** → aktifkan toggle-nya.
+3. Kembali → **2. Pilih Ringan Keyboard**.
+4. Uji di kolom "Coba ketik di sini".
+
+## Fitur tombol
+
+### Huruf & kapital
+- Huruf tampil **kecil** saat biasa; otomatis **besar** saat ⇧ atau Caps Lock aktif.
+- **⇧** = huruf besar satu kali. **Tap ⇧ dua kali cepat = Caps Lock** (ikon ⇪). Tap sekali lagi untuk mematikan.
+- **Layout Türkçe** memakai aturan Turki: `i` → `İ` (tetap bertitik) dan `ı` → `I`.
+
+### Tekan lama (long-press)
+- Tombol huruf: muncul pilihan cepat — baris atas berisi **angka 1–0**, huruf beraksen (á à â, é è ê, ñ, ü …), dan simbol sesuai barisnya.
+- Tombol simbol: muncul simbol alternatif (mis. `$` → € £ ¥ ₺, `?` → ¿, `-` → – — •).
+- **⌫**: tekan lama = hapus cepat berulang.
+- **⚙**: tekan lama = aktif/matikan keyboard melayang.
+
+### Baris atas
+- **Ctrl**: tekan sekali → aktif untuk satu kali pakai. Ctrl + A/C/V/X/Z/Y (pilih semua, salin, tempel, potong, undo, redo), Ctrl + ⌫ hapus satu kata, Ctrl + panah lompat kata.
+- **Terjemah**: ambil kata sebelum kursor (atau teks yang diseleksi) → panel hasil: **Ganti / Sisipkan / Salin / Tutup**.
+- **📋**: papan klip — riwayat salinan (maks 20), ketuk untuk tempel, tekan lama untuk hapus.
+- **💬**: balas cepat — daftar kata kunci → teks siap pakai.
+- **← ↑ ↓ →**: gerak kursor; ⇧ + panah = pilih teks.
+- **⚙**: buka Pengaturan.
+
+### Baris bawah
+- **?123** → halaman angka & simbol; **=<** → halaman simbol tambahan; **ABC** → kembali ke huruf.
+- **😀**: panel emoji 8 kategori (wajah, tangan, hewan, makanan, olahraga, kendaraan, simbol, hati).
+- **Spasi** dua kali cepat = titik + spasi.
+- **⏎** menyesuaikan aksi kolom teks (kirim/cari/enter).
+
+## Bahasa keyboard (layout)
+
+| Layout | Huruf khusus |
+|---|---|
+| Latin | q w e r t y … |
+| Türkçe | ğ ü ş ı ö ç |
+| العربية | 12 / 11 / 10 tombol per baris |
+| Español | ñ |
+| Deutsch | ä ö ü ß, QWERTZ |
+| Français | é è ç à, AZERTY |
+
+Dipilih di **Pengaturan → Bahasa keyboard**. Setelah mengganti bahasa, tutup lalu buka lagi keyboard agar layout baru dimuat.
+
+## Ukuran huruf
+
+**Pengaturan → Ukuran huruf keyboard**: Kecil · Normal · Besar · Ekstra besar (skala 0.88× – 1.3×).
+
+## Keyboard melayang (floating)
+
+- Aktifkan lewat **Pengaturan → Keyboard melayang** atau tekan lama **⚙** di keyboard.
+- Perlu izin "Tampil di atas aplikasi" (tombol izin tersedia di Pengaturan). Tanpa izin, mode kembali normal.
+- Saat aktif, keyboard muncul sebagai panel melayang: geser pegangan **⋮⋮ Geser keyboard** untuk memindahkan, tombol **⇲** untuk mengembalikan ke bawah.
+- Mode melayang memakai jendela overlay (tipe `TYPE_APPLICATION_OVERLAY`), jadi keyboard tidak lagi menempel di dasar layar.
+
+## Terjemahan
+
+- **Dari bahasa (asal)** — "Deteksi otomatis" atau bahasa tertentu — dan **Ke bahasa (tujuan)**; arah ditetapkan di awal.
+- Memakai endpoint publik Google Translate (`translate.googleapis.com` `client=dict-chrome-ex`, fallback `clients5.google.com`) — gratis, tanpa API key.
+
+## Balas cepat (quick reply)
+
+- **Pengaturan → Balas cepat**: isi *kata kunci* + *teks balasan* → **Tambah / perbarui**.
+- Di keyboard: ketik kata kunci lalu tekan **spasi** (atau ⏎) → kata kunci diganti teks balasan.
+- Atau buka panel **💬** dan ketuk salah satu untuk menyisipkan. Tekan lama item di panel = hapus.
+
+## Build ulang
+
+```bash
+export JAVA_HOME=/path/ke/jdk17
+export ANDROID_HOME=/path/ke/android-sdk
+./gradlew assembleRelease     # atau gradle 7.6.4: gradle --no-daemon assembleRelease
+```
+
+Hasil: `app/build/outputs/apk/release/app-release.apk`.
+Keystore rilis **tidak** disertakan di repo; bila `ringan-release.jks` tidak ada, build rilis otomatis memakai tanda tangan debug. Password keystore bisa lewat env `RINGAN_STORE_PASS` / `RINGAN_KEY_PASS`.
+
+## Changelog
+
+- **v1.3** — huruf kecil/besar mengikuti ⇧ & Caps Lock; perbaikan aturan Turki i → İ; preset ukuran huruf; tekan lama untuk angka/aksen/simbol; halaman simbol kedua; panel emoji; papan klip; balas cepat (kata kunci → teks); keyboard melayang yang bisa digeser; ⌫ hapus cepat; spasi dua kali = titik.
+- **v1.2** — fitur API key dihapus (terjemahan selalu lewat endpoint gratis); halaman Pengaturan baru dengan pilihan bahasa keyboard (Latin, Türkçe, العربية, Español, Deutsch, Français) plus bahasa asal & tujuan.
+- **v1.1** — Caps Lock (tap ⇧ dua kali cepat); pengaturan terjemahan Dari bahasa → Ke bahasa.
+- **v1.0** — rilis awal.
+
+## Catatan
+
+- Belum diuji di perangkat/emulator — verifikasi: build sukses, `aapt2 dump badging` (IME terdeteksi, izin benar), `apksigner verify` (v1+v2 valid), isi dex lengkap, aturan kapital Turki diuji terpisah di JVM (i → İ, ı → I).
+- Mode melayang bergantung pada izin overlay perangkat; bila perangkat menolak, aplikasi otomatis kembali ke mode normal.
