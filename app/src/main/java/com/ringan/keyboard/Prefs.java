@@ -15,6 +15,7 @@ public final class Prefs {
     public static final String KEY_SOURCE = "source_lang";
     public static final String KEY_TARGET = "target_lang";
     public static final String KEY_KB = "kb_lang";
+    public static final String KEY_KB_LIST = "kb_enabled";
     public static final String KEY_FONT = "font_size";
     public static final String KEY_FLOAT = "float_kb";
     public static final String KEY_LONG_SYM = "long_sym";
@@ -38,6 +39,34 @@ public final class Prefs {
 
     public static String kbLang(Context c) {
         return get(c).getString(KEY_KB, "latin");
+    }
+
+    public static void setKbLang(Context c, String code) {
+        get(c).edit().putString(KEY_KB, code).apply();
+    }
+
+    /** Layout keyboard yang dipilih untuk diputar lewat tombol 🌐. */
+    public static List<String> kbEnabled(Context c) {
+        List<String> out = new ArrayList<String>();
+        String raw = get(c).getString(KEY_KB_LIST, "");
+        if (raw != null && raw.length() > 0) {
+            for (String s : raw.split(",")) {
+                String v = s.trim();
+                if (v.length() > 0 && !out.contains(v)) out.add(v);
+            }
+        }
+        if (out.isEmpty()) out.add(kbLang(c));
+        return out;
+    }
+
+    public static void setKbEnabled(Context c, List<String> list) {
+        StringBuilder sb = new StringBuilder();
+        for (String s : list) {
+            if (s == null || s.length() == 0) continue;
+            if (sb.length() > 0) sb.append(',');
+            sb.append(s);
+        }
+        get(c).edit().putString(KEY_KB_LIST, sb.toString()).apply();
     }
 
     /** 0 = kecil, 1 = normal, 2 = besar, 3 = ekstra besar. */

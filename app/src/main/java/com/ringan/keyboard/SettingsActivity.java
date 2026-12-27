@@ -21,6 +21,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class SettingsActivity extends Activity {
@@ -97,11 +98,51 @@ public class SettingsActivity extends Activity {
         TextView noteKb = new TextView(this);
         noteKb.setText("Huruf tampil kecil saat biasa dan otomatis besar saat ⇧ / Caps Lock. "
                 + "Layout Türkçe memakai aturan Turki: i → İ (tetap bertitik), ı → I. "
-                + "Tekan lama tombol huruf untuk angka/aksen, tekan lama ⌫ untuk hapus cepat.");
+                + "Tekan lama tombol huruf untuk angka/aksen, tekan lama ⌫ untuk hapus cepat. "
+                + "Tombol 🌐 di baris bawah = putar ke bahasa berikutnya yang dicentang di bawah.");
         noteKb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         noteKb.setAlpha(0.7f);
         noteKb.setPadding(0, dp(6), 0, 0);
         ll.addView(noteKb);
+
+        // ---- bahasa yang diputar lewat tombol 🌐 ----
+        ll.addView(label("Bahasa untuk tombol 🌐 (bisa pilih beberapa)", 16));
+        TextView noteGlobe = new TextView(this);
+        noteGlobe.setText("Centang bahasa yang sering dipakai (mis. Latin + Türkçe + العربية). "
+                + "Tombol 🌐 di keyboard hanya memutar di antara bahasa yang dicentang ini — tidak semua layout. "
+                + "Tekan lama 🌐 untuk membuka Pengaturan.");
+        noteGlobe.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        noteGlobe.setAlpha(0.7f);
+        ll.addView(noteGlobe);
+
+        final List<String> kbOn = Prefs.kbEnabled(this);
+        final CheckBox[] kbChecks = new CheckBox[KB.length];
+        for (int i = 0; i < KB.length; i++) {
+            final int idx = i;
+            CheckBox cb = new CheckBox(this);
+            cb.setText(KB[i][0]);
+            cb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            cb.setChecked(kbOn.contains(KB[i][1]));
+            cb.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+                @Override
+                public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                    List<String> next = new ArrayList<String>();
+                    for (int j = 0; j < KB.length; j++) {
+                        boolean on = (j == idx) ? isChecked : (kbChecks[j] != null && kbChecks[j].isChecked());
+                        if (on) next.add(KB[j][1]);
+                    }
+                    if (next.isEmpty()) {
+                        Toast.makeText(SettingsActivity.this,
+                                "Minimal satu bahasa harus dicentang", Toast.LENGTH_SHORT).show();
+                        buttonView.setChecked(true);
+                        return;
+                    }
+                    Prefs.setKbEnabled(SettingsActivity.this, next);
+                }
+            });
+            kbChecks[i] = cb;
+            ll.addView(cb);
+        }
 
         // ---- ukuran huruf ----
         ll.addView(label("Ukuran huruf keyboard", 16));
@@ -319,6 +360,14 @@ public class SettingsActivity extends Activity {
                         .putString(Prefs.KEY_TARGET, tgt)
                         .putInt(Prefs.KEY_FONT, fi)
                         .apply();
+                List<String> curOn = Prefs.kbEnabled(SettingsActivity.this);
+                if (!curOn.contains(kb)) {
+                    List<String> merged = new ArrayList<String>();
+                    for (int j = 0; j < KB.length; j++) {
+                        if (KB[j][1].equals(kb) || curOn.contains(KB[j][1])) merged.add(KB[j][1]);
+                    }
+                    Prefs.setKbEnabled(SettingsActivity.this, merged);
+                }
                 if (!src.equals("auto") && src.equals(tgt)) {
                     Toast.makeText(SettingsActivity.this,
                             "Tersimpan (asal dan tujuan sama — hasil tidak berubah)", Toast.LENGTH_LONG).show();

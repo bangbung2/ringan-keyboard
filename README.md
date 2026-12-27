@@ -5,7 +5,7 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 
 - Package: `com.ringan.keyboard` · minSdk 21 (Android 5.0) · targetSdk 33 (Android 13)
 - Izin: `INTERNET` (terjemahan), `SYSTEM_ALERT_WINDOW` (hanya untuk mode keyboard melayang; bisa dimatikan)
-- APK rilis: **`RinganKeyboard-v1.10.apk`** (ditandatangani, siap sideload)
+- APK rilis: **`RinganKeyboard-v1.11.apk`** (ditandatangani, siap sideload)
 
 ## Cara pasang
 
@@ -40,7 +40,8 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 - **⚙**: buka Pengaturan.
 
 ### Baris bawah
-- **?123** → halaman angka & simbol. Di halaman simbol, tombol **ABC** tetap di baris bawah (posisi yang sama dengan ?123); tombol **=<** / **123** di baris atas untuk pindah halaman simbol.
+- **?123** → halaman angka & simbol. Di halaman simbol, tombol **ABC** tetap di baris bawah (posisi yang sama dengan ?123), dan tepat di sebelahnya ada tombol tab **Kode** / **Simbol** untuk berpindah halaman simbol (simbol biasa ↔ kode `[]{}<>~^|`).
+- **🌐**: putar ke bahasa keyboard berikutnya di antara bahasa yang dicentang di **Pengaturan → Bahasa untuk tombol 🌐** (mis. Latin → Türkçe → العربية). Tekan lama 🌐 = buka Pengaturan.
 - **😀**: panel emoji 8 kategori (wajah, tangan, hewan, makanan, olahraga, kendaraan, simbol, hati).
 - **Spasi** dua kali cepat = titik + spasi.
 - **⏎** menyesuaikan aksi kolom teks (kirim/cari/enter).
@@ -98,6 +99,7 @@ Keystore rilis ada di repo: `ringan-release.jks` (alias `ringan`, password store
 
 ## Changelog
 
+- **v1.11** — tombol tab **Kode / Simbol** di baris bawah (sebelah ABC) untuk pindah halaman simbol; tombol **🌐** untuk memutar bahasa keyboard sesuai daftar bahasa yang dicentang di Pengaturan.
 - **v1.10** — popup tekan lama tampil besar di bagian atas keyboard (tidak lagi tertutup jari), tombol simbolnya 50dp tebal; saat "tekan lama untuk simbol" aktif, tiap tombol huruf menampilkan simbolnya kecil di pojok atas (mis. q dengan @ kecil).
 - **v1.9** — tombol **ABC** pindah ke bawah (posisi ?123) di halaman simbol, tombol pindah halaman `=<` / `123` ada di baris atas; **tekan lama huruf untuk simbol** (@ # $ % …) bisa diaktifkan di Pengaturan; label **Terjemah** dijamin satu baris (mengecil otomatis bila sempit).
 - **v1.8** — tombol **Shift** baru di baris atas (sebelah Ctrl), sinkron dengan ⇧; berubah jadi "Caps" saat Caps Lock aktif.

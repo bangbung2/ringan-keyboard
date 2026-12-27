@@ -74,9 +74,11 @@ public class RinganIme extends InputMethodService {
     private static final int T_SNIPPET = 12;
     private static final int T_KB = 13;
     private static final int T_PAGE = 14;
+    private static final int T_LANG = 15;
 
     private static final int LONG_NONE = 0;
     private static final int LONG_FLOAT = 1;
+    private static final int LONG_SETTINGS = 2;
 
     private static final int M_LETTERS = 0;
     private static final int M_SYMBOLS = 1;
@@ -619,10 +621,9 @@ public class RinganIme extends InputMethodService {
             addLetterRow(lay[1], 0f, 0);
             addLetterRow(lay[2], 0.35f, 1);
             addShiftRow(lay[3], 2);
-            addBottomRow("?123");
+            addBottomRow("?123", null);
         } else {
             LinearLayout r0 = newRow();
-            addKey(r0, new Key(symPage == 0 ? "=<" : "123", T_PAGE, 0, 1.3f, 13));
             addKey(r0, new Key("←", T_ARROW, KeyEvent.KEYCODE_DPAD_LEFT, 0.8f, 18));
             addKey(r0, new Key("↑", T_ARROW, KeyEvent.KEYCODE_DPAD_UP, 0.8f, 18));
             addKey(r0, new Key("↓", T_ARROW, KeyEvent.KEYCODE_DPAD_DOWN, 0.8f, 18));
@@ -641,7 +642,7 @@ public class RinganIme extends InputMethodService {
                 addSymRow("€£¥₺₹₽©®™°", true);
                 addSymRow("±×÷≠≈∞…•µ§", false);
             }
-            addBottomRow("ABC");
+            addBottomRow("ABC", symPage == 0 ? "Kode" : "Simbol");
         }
         refreshMods();
     }
@@ -700,19 +701,49 @@ public class RinganIme extends InputMethodService {
         attachRepeat(b, k);
     }
 
-    private void addBottomRow(String modeLabel) {
+    private void addBottomRow(String modeLabel, String tabLabel) {
         LinearLayout row = newRow();
         addKey(row, new Key(modeLabel, T_MODE, 0, 1.15f, 13));
+        if (tabLabel != null) addKey(row, new Key(tabLabel, T_PAGE, 0, 1.05f, 12));
         Key ck = new Key(",", T_CHAR, ',', 0.65f, 17);
         ck.alts = "';";
         addKey(row, ck);
         addKey(row, new Key("😀", T_EMOJI, 0, 0.8f, 15));
-        addKey(row, new Key("Spasi", T_SPACE, 0, 3.3f, 13));
+        Key lk = new Key("🌐", T_LANG, 0, 0.75f, 15);
+        lk.longAct = LONG_SETTINGS;
+        addKey(row, lk);
+        addKey(row, new Key("Spasi", T_SPACE, 0, tabLabel == null ? 3.0f : 2.6f, 13));
         Key pk = new Key(".", T_CHAR, '.', 0.65f, 17);
         pk.alts = "?!";
         addKey(row, pk);
         addKey(row, new Key("⏎", T_ENTER, 0, 1.25f, 19));
         keyboardArea.addView(row);
+    }
+
+    private static String langName(String code) {
+        if ("tr".equals(code)) return "Türkçe";
+        if ("ar".equals(code)) return "العربية";
+        if ("es".equals(code)) return "Español";
+        if ("de".equals(code)) return "Deutsch";
+        if ("fr".equals(code)) return "Français";
+        return "Latin";
+    }
+
+    /** Tombol 🌐: putar ke layout berikutnya yang dipilih di Pengaturan. */
+    private void cycleLang() {
+        List<String> list = Prefs.kbEnabled(this);
+        if (list.size() < 2) {
+            Toast.makeText(this, "Pilih bahasa tambahan di Pengaturan (tekan lama 🌐)", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int idx = list.indexOf(kbLang);
+        String next = list.get((idx + 1) % list.size());
+        kbLang = next;
+        Prefs.setKbLang(this, next);
+        kbMode = M_LETTERS;
+        symPage = 0;
+        buildKeyboard();
+        Toast.makeText(this, "Layout: " + langName(next), Toast.LENGTH_SHORT).show();
     }
 
     private static String[] layoutFor(String code) {
@@ -849,6 +880,15 @@ public class RinganIme extends InputMethodService {
                 public boolean onLongClick(View v) {
                     v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                     toggleFloating();
+                    return true;
+                }
+            });
+        } else if (key.longAct == LONG_SETTINGS) {
+            b.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override
+                public boolean onLongClick(View v) {
+                    v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    startSettings();
                     return true;
                 }
             });
@@ -1106,6 +1146,10 @@ public class RinganIme extends InputMethodService {
             }
             lastShiftTap = now;
             refreshMods();
+            return;
+        }
+        if (k.type == T_LANG) {
+            cycleLang();
             return;
         }
         if (k.type == T_MODE) {
