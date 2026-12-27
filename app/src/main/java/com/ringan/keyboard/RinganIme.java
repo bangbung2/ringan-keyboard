@@ -1003,8 +1003,11 @@ public class RinganIme extends InputMethodService {
         box.addView(b);
         TextView hint = new TextView(this);
         hint.setText(sy);
-        hint.setTextColor(C_TEXT_DIM);
-        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, scaled(8));
+        hint.setTextColor(0xFF9CC2FF);
+        hint.setTextSize(TypedValue.COMPLEX_UNIT_SP, scaled(9));
+        // Tombol punya elevation bawaan (Material) sehingga digambar di atas TextView;
+        // naikkan elevation hint agar simbol pojok kanan atas terlihat.
+        if (Build.VERSION.SDK_INT >= 21) hint.setElevation(dp(6));
         hint.setIncludeFontPadding(false);
         hint.setGravity(Gravity.TOP | Gravity.END);
         hint.setPadding(0, dp(3), dp(5), 0);
