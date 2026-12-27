@@ -89,7 +89,9 @@ export ANDROID_HOME=/path/ke/android-sdk
 ```
 
 Hasil: `app/build/outputs/apk/release/app-release.apk`.
-Keystore rilis **tidak** disertakan di repo; bila `ringan-release.jks` tidak ada, build rilis otomatis memakai tanda tangan debug. Password keystore bisa lewat env `RINGAN_STORE_PASS` / `RINGAN_KEY_PASS`.
+Keystore rilis ada di repo: `ringan-release.jks` (alias `ringan`, password store/key `ringan123`, bisa diganti lewat env `RINGAN_STORE_PASS` / `RINGAN_KEY_PASS`). Bila file keystore dihapus, build rilis otomatis memakai tanda tangan debug.
+
+> **Peringatan keamanan:** siapa pun yang punya file ini + password-nya bisa menandatangani update yang dianggap sah oleh Android. Jangan pakai keystore ini untuk aplikasi Play Store; untuk rilis publik sebaiknya buat keystore baru dan simpan rahasia.
 
 ## Changelog
 
