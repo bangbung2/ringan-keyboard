@@ -157,6 +157,30 @@ public class SettingsActivity extends Activity {
                 : "Izin tampil di atas aplikasi: belum diberikan. Mode melayang butuh izin ini.");
         ll.addView(tvOverlay);
 
+        // ---- tekan lama untuk simbol ----
+        ll.addView(label("Tekan lama untuk simbol (@ # $ % …)", 16));
+
+        final CheckBox cbLongSym = new CheckBox(this);
+        cbLongSym.setText("Aktifkan: tekan lama huruf untuk simbol (@ # $ % & * - + ( ) dst)");
+        cbLongSym.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        cbLongSym.setChecked(Prefs.longSym(this));
+        cbLongSym.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                Prefs.setLongSym(SettingsActivity.this, isChecked);
+            }
+        });
+        ll.addView(cbLongSym);
+
+        TextView noteSym = new TextView(this);
+        noteSym.setText("Bila aktif: tekan lama tombol huruf akan memunculkan popup dengan simbol di urutan pertama "
+                + "(mis. q → @, w → #, e → $, r → %, t → &, y → *, u → -, i → +, o → (, p → )). "
+                + "Angka dan aksen tetap tersedia di popup yang sama.");
+        noteSym.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        noteSym.setAlpha(0.7f);
+        noteSym.setPadding(0, dp(2), 0, 0);
+        ll.addView(noteSym);
+
         // ---- bahasa asal ----
         ll.addView(label("Terjemahan — dari bahasa (asal)", 18));
 

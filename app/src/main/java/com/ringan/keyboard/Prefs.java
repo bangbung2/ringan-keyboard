@@ -17,6 +17,7 @@ public final class Prefs {
     public static final String KEY_KB = "kb_lang";
     public static final String KEY_FONT = "font_size";
     public static final String KEY_FLOAT = "float_kb";
+    public static final String KEY_LONG_SYM = "long_sym";
     public static final String KEY_CLIPS = "clip_history";
     public static final String KEY_SNIPPETS = "snippets";
 
@@ -57,6 +58,15 @@ public final class Prefs {
 
     public static void setFloat(Context c, boolean v) {
         get(c).edit().putBoolean(KEY_FLOAT, v).apply();
+    }
+
+    /** Tekan lama tombol huruf untuk simbol (@ # $ % …). */
+    public static boolean longSym(Context c) {
+        return get(c).getBoolean(KEY_LONG_SYM, false);
+    }
+
+    public static void setLongSym(Context c, boolean v) {
+        get(c).edit().putBoolean(KEY_LONG_SYM, v).apply();
     }
 
     // ---------- papan klip ----------

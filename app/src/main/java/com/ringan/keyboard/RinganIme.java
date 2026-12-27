@@ -66,6 +66,7 @@ public class RinganIme extends InputMethodService {
     private static final int T_CLIP = 11;
     private static final int T_SNIPPET = 12;
     private static final int T_KB = 13;
+    private static final int T_PAGE = 14;
 
     private static final int LONG_NONE = 0;
     private static final int LONG_FLOAT = 1;
@@ -106,6 +107,15 @@ public class RinganIme extends InputMethodService {
             {"/", "\\|"}, {"=", "≠≈"}, {"_", "—"}, {":", "…"}, {";", "~"}, {"#", "№"},
             {"&", "§"}, {"<", "«"}, {">", "»"}, {"[", "【"}, {"]", "】"}, {"°", "℃℉"},
             {"€", "£¥₺$"}, {"¥", "€£₺"}, {"©", "®™"}, {"•", "◦▪"}, {"×", "÷"}, {"÷", "×"}
+    };
+
+    /** Simbol untuk tekan lama huruf (bila diaktifkan di Pengaturan). */
+    private static final String[][] SYM_OF_LETTER = {
+            {"q", "@"}, {"w", "#"}, {"e", "$"}, {"r", "%"}, {"t", "&"}, {"y", "*"},
+            {"u", "-"}, {"i", "+"}, {"o", "("}, {"p", ")"},
+            {"a", "!"}, {"s", "\""}, {"d", "'"}, {"f", "/"}, {"g", "\\"}, {"h", ";"},
+            {"j", ":"}, {"k", "="}, {"l", "?"}, {"ñ", "@"},
+            {"z", "_"}, {"x", "<"}, {"c", ">"}, {"v", "["}, {"b", "]"}, {"n", "{"}, {"m", "}"}
     };
 
     /** Emoji per kategori (8 kolom per baris, maks 40 per kategori). */
@@ -158,6 +168,7 @@ public class RinganIme extends InputMethodService {
     private boolean shift = false;
     private boolean capsLock = false;
     private boolean ctrl = false;
+    private boolean longSym = false;
     private int kbMode = M_LETTERS;
     private int symPage = 0;
     private int emojiCat = 0;
@@ -223,9 +234,11 @@ public class RinganIme extends InputMethodService {
         ensureUi();
         String lang = Prefs.kbLang(this);
         int fs = Prefs.fontSize(this);
-        if (!lang.equals(kbLang) || fs != fontSize) {
+        boolean ls = Prefs.longSym(this);
+        if (!lang.equals(kbLang) || fs != fontSize || ls != longSym) {
             kbLang = lang;
             fontSize = fs;
+            longSym = ls;
             kbMode = M_LETTERS;
             symPage = 0;
             emojiArea.removeAllViews();
@@ -566,16 +579,16 @@ public class RinganIme extends InputMethodService {
 
         if (kbMode == M_LETTERS) {
             LinearLayout r0 = newRow();
-            ctrlBtn = addKey(r0, new Key("Ctrl", T_CTRL, 0, 1.05f, 14));
-            shiftTopBtn = addKey(r0, new Key("Shift", T_SHIFT, 0, 0.95f, 12));
-            addKey(r0, new Key("Terjemah", T_TRANS, 0, 1.35f, 12));
-            addKey(r0, new Key("📋", T_CLIP, 0, 0.72f, 15));
-            addKey(r0, new Key("💬", T_SNIPPET, 0, 0.72f, 15));
-            addKey(r0, new Key("←", T_ARROW, KeyEvent.KEYCODE_DPAD_LEFT, 0.68f, 18));
-            addKey(r0, new Key("↑", T_ARROW, KeyEvent.KEYCODE_DPAD_UP, 0.68f, 18));
-            addKey(r0, new Key("↓", T_ARROW, KeyEvent.KEYCODE_DPAD_DOWN, 0.68f, 18));
-            addKey(r0, new Key("→", T_ARROW, KeyEvent.KEYCODE_DPAD_RIGHT, 0.68f, 18));
-            Key setK = new Key("⚙", T_SETTINGS, 0, 0.72f, 16);
+            ctrlBtn = addKey(r0, new Key("Ctrl", T_CTRL, 0, 1.0f, 14));
+            shiftTopBtn = addKey(r0, new Key("Shift", T_SHIFT, 0, 0.92f, 12));
+            addKey(r0, new Key("Terjemah", T_TRANS, 0, 1.5f, 12));
+            addKey(r0, new Key("📋", T_CLIP, 0, 0.68f, 15));
+            addKey(r0, new Key("💬", T_SNIPPET, 0, 0.68f, 15));
+            addKey(r0, new Key("←", T_ARROW, KeyEvent.KEYCODE_DPAD_LEFT, 0.64f, 18));
+            addKey(r0, new Key("↑", T_ARROW, KeyEvent.KEYCODE_DPAD_UP, 0.64f, 18));
+            addKey(r0, new Key("↓", T_ARROW, KeyEvent.KEYCODE_DPAD_DOWN, 0.64f, 18));
+            addKey(r0, new Key("→", T_ARROW, KeyEvent.KEYCODE_DPAD_RIGHT, 0.64f, 18));
+            Key setK = new Key("⚙", T_SETTINGS, 0, 0.68f, 16);
             setK.longAct = LONG_FLOAT;
             addKey(r0, setK);
             keyboardArea.addView(r0);
@@ -602,7 +615,7 @@ public class RinganIme extends InputMethodService {
             addBottomRow("?123");
         } else {
             LinearLayout r0 = newRow();
-            addKey(r0, new Key("ABC", T_KB, 0, 1.3f, 13));
+            addKey(r0, new Key(symPage == 0 ? "=<" : "123", T_PAGE, 0, 1.3f, 13));
             addKey(r0, new Key("←", T_ARROW, KeyEvent.KEYCODE_DPAD_LEFT, 0.8f, 18));
             addKey(r0, new Key("↑", T_ARROW, KeyEvent.KEYCODE_DPAD_UP, 0.8f, 18));
             addKey(r0, new Key("↓", T_ARROW, KeyEvent.KEYCODE_DPAD_DOWN, 0.8f, 18));
@@ -621,7 +634,7 @@ public class RinganIme extends InputMethodService {
                 addSymRow("€£¥₺₹₽©®™°", true);
                 addSymRow("±×÷≠≈∞…•µ§", false);
             }
-            addBottomRow(symPage == 0 ? "=<" : "123");
+            addBottomRow("ABC");
         }
         refreshMods();
     }
@@ -716,8 +729,20 @@ public class RinganIme extends InputMethodService {
         return null;
     }
 
-    private static String altsForLetter(char c, int row, int pos) {
+    private static String symOfLetter(char c) {
+        String s = String.valueOf(c).toLowerCase(Locale.ROOT);
+        for (String[] a : SYM_OF_LETTER) {
+            if (a[0].equals(s)) return a[1];
+        }
+        return null;
+    }
+
+    private String altsForLetter(char c, int row, int pos) {
         StringBuilder sb = new StringBuilder();
+        if (longSym) {
+            String sy = symOfLetter(c);
+            if (sy != null) sb.append(sy);
+        }
         if (row == 0 && pos < DIGITS.length()) sb.append(DIGITS.charAt(pos));
         String acc = accentsOf(c);
         if (acc != null) sb.append(acc);
@@ -752,6 +777,8 @@ public class RinganIme extends InputMethodService {
         b.setText(label);
         b.setAllCaps(false);
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, scaled(textSize));
+        b.setSingleLine(true);
+        b.setEllipsize(null);
         b.setTextColor(C_TEXT);
         b.setIncludeFontPadding(false);
         b.setPadding(0, 0, 0, 0);
@@ -764,7 +791,28 @@ public class RinganIme extends InputMethodService {
         lp.setMargins(dp(2), dp(2), dp(2), dp(2));
         b.setLayoutParams(lp);
         if (l != null) b.setOnClickListener(l);
+        fitOneLine(b);
         return b;
+    }
+
+    /** Pastikan teks tombol selalu satu baris: perkecil otomatis bila tidak muat. */
+    private void fitOneLine(final Button b) {
+        b.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                       int oLeft, int oTop, int oRight, int oBottom) {
+                int avail = (right - left) - b.getPaddingLeft() - b.getPaddingRight();
+                CharSequence cs = b.getText();
+                if (avail <= 0 || cs == null || cs.length() == 0) return;
+                float cur = b.getTextSize();
+                float need = b.getPaint().measureText(cs, 0, cs.length());
+                if (need <= avail) return;
+                float ns = cur * (avail - 1f) / need;
+                float min = dp(7);
+                if (ns < min) ns = min;
+                if (ns < cur - 0.25f) b.setTextSize(TypedValue.COMPLEX_UNIT_PX, ns);
+            }
+        });
     }
 
     private Button addKey(LinearLayout row, final Key key) {
@@ -1009,8 +1057,13 @@ public class RinganIme extends InputMethodService {
                 kbMode = M_SYMBOLS;
                 symPage = 0;
             } else {
-                symPage = (symPage == 0) ? 1 : 0;
+                kbMode = M_LETTERS;
             }
+            buildKeyboard();
+            return;
+        }
+        if (k.type == T_PAGE) {
+            symPage = (symPage == 0) ? 1 : 0;
             buildKeyboard();
             return;
         }

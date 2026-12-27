@@ -5,7 +5,7 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 
 - Package: `com.ringan.keyboard` · minSdk 21 (Android 5.0) · targetSdk 33 (Android 13)
 - Izin: `INTERNET` (terjemahan), `SYSTEM_ALERT_WINDOW` (hanya untuk mode keyboard melayang; bisa dimatikan)
-- APK rilis: **`RinganKeyboard-v1.8.apk`** (ditandatangani, siap sideload)
+- APK rilis: **`RinganKeyboard-v1.9.apk`** (ditandatangani, siap sideload)
 
 ## Cara pasang
 
@@ -23,6 +23,7 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 - **Layout Türkçe** memakai aturan Turki: `i` → `İ` (tetap bertitik) dan `ı` → `I`.
 
 ### Tekan lama (long-press)
+- **Tekan lama untuk simbol** (opsional, aktifkan di Pengaturan → "Tekan lama untuk simbol (@ # $ % …)"): tombol huruf memunculkan simbol di urutan pertama popup — q → @, w → #, e → $, r → %, t → &, y → *, u → -, i → +, o → (, p → ); a → !, s → ", d → ', f → /, g → \, h → ;, j → :, k → =, l → ?; z → _, x → <, c → >, v → [, b → ], n → {, m → }.
 - Tombol huruf: muncul pilihan cepat — baris atas berisi **angka 1–0**, huruf beraksen (á à â, é è ê, ñ, ü …), dan simbol sesuai barisnya.
 - Tombol simbol: muncul simbol alternatif (mis. `$` → € £ ¥ ₺, `?` → ¿, `-` → – — •).
 - **⌫**: tekan lama = hapus cepat berulang.
@@ -39,7 +40,7 @@ Fitur: tombol **Ctrl**, **panah ← ↑ ↓ →**, **terjemah kata**, **papan kl
 - **⚙**: buka Pengaturan.
 
 ### Baris bawah
-- **?123** → halaman angka & simbol; **=<** → halaman simbol tambahan; **ABC** → kembali ke huruf.
+- **?123** → halaman angka & simbol. Di halaman simbol, tombol **ABC** tetap di baris bawah (posisi yang sama dengan ?123); tombol **=<** / **123** di baris atas untuk pindah halaman simbol.
 - **😀**: panel emoji 8 kategori (wajah, tangan, hewan, makanan, olahraga, kendaraan, simbol, hati).
 - **Spasi** dua kali cepat = titik + spasi.
 - **⏎** menyesuaikan aksi kolom teks (kirim/cari/enter).
@@ -97,6 +98,7 @@ Keystore rilis ada di repo: `ringan-release.jks` (alias `ringan`, password store
 
 ## Changelog
 
+- **v1.9** — tombol **ABC** pindah ke bawah (posisi ?123) di halaman simbol, tombol pindah halaman `=<` / `123` ada di baris atas; **tekan lama huruf untuk simbol** (@ # $ % …) bisa diaktifkan di Pengaturan; label **Terjemah** dijamin satu baris (mengecil otomatis bila sempit).
 - **v1.8** — tombol **Shift** baru di baris atas (sebelah Ctrl), sinkron dengan ⇧; berubah jadi "Caps" saat Caps Lock aktif.
 - **v1.7** — Terjemah menerjemahkan seluruh teks di kolom (bukan cuma kata terakhir), atau teks yang diblok; teks panjang dipecah otomatis (POST) dan hasil bisa digulir.
 - **v1.6** — papan klip: tombol sematkan 📍/📌 — item tersemat tidak hilang walau riwayat penuh atau Bersihkan ditekan; tetap bisa dihapus (tekan lama / tombol sematkan dilepas).
