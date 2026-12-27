@@ -5,6 +5,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.PixelFormat;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
@@ -16,7 +17,13 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.text.InputType;
+import android.text.Layout;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.SuperscriptSpan;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -805,7 +812,9 @@ public class RinganIme extends InputMethodService {
                 CharSequence cs = b.getText();
                 if (avail <= 0 || cs == null || cs.length() == 0) return;
                 float cur = b.getTextSize();
-                float need = b.getPaint().measureText(cs, 0, cs.length());
+                float need = (cs instanceof Spanned)
+                        ? Layout.getDesiredWidth(cs, b.getPaint())
+                        : b.getPaint().measureText(cs, 0, cs.length());
                 if (need <= avail) return;
                 float ns = cur * (avail - 1f) / need;
                 float min = dp(7);
@@ -932,6 +941,24 @@ public class RinganIme extends InputMethodService {
         return s.toUpperCase(caseLocale());
     }
 
+    /** Label huruf; saat tekan-lama-simbol aktif, simbolnya tampil kecil di atas huruf. */
+    private CharSequence letterLabel(char c, boolean upper) {
+        String base = String.valueOf(c);
+        if (upper) base = upperOf(base);
+        if (!longSym) return base;
+        String sy = symOfLetter(c);
+        if (sy == null) return base;
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        sb.append(base);
+        int start = sb.length();
+        sb.append(sy);
+        int end = sb.length();
+        sb.setSpan(new RelativeSizeSpan(0.62f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new SuperscriptSpan(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new ForegroundColorSpan(C_TEXT_DIM), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sb;
+    }
+
     private void refreshMods() {
         boolean up = shift || capsLock;
         if (ctrlBtn != null) {
@@ -946,8 +973,8 @@ public class RinganIme extends InputMethodService {
             shiftTopBtn.setText(capsLock ? "Caps" : "Shift");
         }
         for (int i = 0; i < letterButtons.size(); i++) {
-            String s = String.valueOf(letterChars.get(i));
-            letterButtons.get(i).setText(up ? upperOf(s) : s);
+            char c = letterChars.get(i);
+            letterButtons.get(i).setText(letterLabel(c, up));
         }
     }
 
@@ -958,12 +985,32 @@ public class RinganIme extends InputMethodService {
         if (popupLayer == null) return;
         final LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xFF3A3A46);
-        bg.setCornerRadius(dp(10));
-        bg.setStroke(dp(1), 0xFF5C5C6C);
+        bg.setColor(0xFF4C4C5A);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(dp(2), C_ACCENT);
         card.setBackground(bg);
-        card.setPadding(dp(4), dp(2), dp(4), dp(2));
+        card.setPadding(dp(5), dp(5), dp(5), dp(5));
+        if (Build.VERSION.SDK_INT >= 21) card.setElevation(dp(10));
+        card.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                hideAltPopup();
+            }
+        });
+
+        // Label tombol yang sedang ditekan, mis. "q"
+        CharSequence at = anchor.getText();
+        if (at != null && at.length() > 0) {
+            TextView cap = new TextView(this);
+            cap.setText(String.valueOf(at.charAt(0)));
+            cap.setTextColor(C_TEXT_DIM);
+            cap.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            cap.setPadding(dp(4), 0, dp(4), 0);
+            cap.setGravity(Gravity.CENTER);
+            card.addView(cap);
+        }
 
         List<String> cps = splitCps(alts);
         int max = Math.min(cps.size(), 6);
@@ -972,14 +1019,15 @@ public class RinganIme extends InputMethodService {
             Button b = new Button(this);
             b.setText(alt);
             b.setAllCaps(false);
-            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, scaled(18));
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, scaled(21));
+            b.setTypeface(b.getTypeface(), Typeface.BOLD);
             b.setTextColor(C_TEXT);
             b.setIncludeFontPadding(false);
             b.setPadding(0, 0, 0, 0);
             b.setMinimumWidth(0);
             b.setMinimumHeight(0);
-            b.setBackground(bgKey());
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
+            b.setBackground(stateBg(0xFF33333D, 0xFF5B5B6B));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(50), dp(50));
             lp.setMargins(dp(2), dp(2), dp(2), dp(2));
             b.setLayoutParams(lp);
             b.setOnClickListener(new View.OnClickListener() {
@@ -1006,11 +1054,18 @@ public class RinganIme extends InputMethodService {
         int ay = a[1] - r[1];
 
         int x = ax + anchor.getWidth() / 2 - cw / 2;
-        int y = ay - ch - dp(4);
-        if (y < 0) y = ay + anchor.getHeight() + dp(4);
         int maxX = Math.max(0, rootView.getWidth() - cw);
         if (x < 0) x = 0;
         if (x > maxX) x = maxX;
+
+        // Selalu tampil DI ATAS tombol yang ditekan (tidak pernah di bawah jari).
+        // Kalau tidak cukup ruang di atas, tempel di paling atas keyboard.
+        int y = ay - ch - dp(6);
+        if (y < dp(4)) y = dp(4);
+        if (rootView.getHeight() > 0) {
+            int maxY = Math.max(0, rootView.getHeight() - ch - dp(4));
+            if (y > maxY) y = maxY;
+        }
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT);
@@ -1018,6 +1073,7 @@ public class RinganIme extends InputMethodService {
         lp.leftMargin = x;
         lp.topMargin = y;
         popupLayer.addView(card, lp);
+        popupLayer.bringToFront();
     }
 
     private void hideAltPopup() {
